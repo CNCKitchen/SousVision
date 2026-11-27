@@ -28,7 +28,7 @@ Always use the original file from the camera app. Messengers, photo apps and scr
 
 - **Loading**: drag and drop, paste, file picker; several files at once with a filmstrip.
 - **Readout**: temperature under the cursor, automatic hot and cold spot markers.
-- **Palettes**: Iron, White hot, Black hot, Rainbow, Inferno, Magma, Turbo, Cividis; invert; histogram-equalised colour mode.
+- **Palettes**: Iron, White hot, Black hot, Rainbow, Inferno, Magma, Turbo, Cividis; invert; histogram-equalised colour mode; optional own colours for everything above and below the range.
 - **Scale bar**: draggable ends, drag the window to shift it, scroll to zoom the range, typed values, Auto, fit range to the selected measurement, histogram beside the bar.
 - **Measurements**: spots, lines with a temperature profile plot, rectangles, ellipses, polygons and magic-wand areas with min / max / average; differences between two measurements.
 - **Object parameters**: emissivity and reflected temperature for the whole image and per measurement.

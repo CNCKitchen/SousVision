@@ -82,6 +82,13 @@
       doc.commit();
     }
   }
+  /** Changes the out-of-range colours and remembers them for images opened later. */
+  function setOut(p: Partial<typeof doc.s.outOfRange>) {
+    Object.assign(doc.s.outOfRange, p);
+    app.settings.outOfRange = { ...doc.s.outOfRange };
+    app.saveSettings();
+    doc.commit();
+  }
   const toggle = (key: 'smooth' | 'showHot' | 'showCold' | 'showLabels' | 'showHistogram') => {
     app.settings[key] = !app.settings[key];
     app.saveSettings();
@@ -132,6 +139,15 @@
           }}
         /> Histogram equalisation</label
       >
+    </div>
+    <div class="row wrap outside">
+      <label class="check" title="Paint everything hotter or colder than the colour scale in its own colour instead of the palette's end colours."
+        ><input type="checkbox" checked={doc.s.outOfRange.on} onchange={() => setOut({ on: !doc.s.outOfRange.on })} /> Own colours outside the range</label
+      >
+      {#if doc.s.outOfRange.on}
+        <label class="chip" title="Colour for temperatures above the range"><input type="color" aria-label="Colour above the range" value={doc.s.outOfRange.above} onchange={(e) => setOut({ above: e.currentTarget.value })} /> Above</label>
+        <label class="chip" title="Colour for temperatures below the range"><input type="color" aria-label="Colour below the range" value={doc.s.outOfRange.below} onchange={(e) => setOut({ below: e.currentTarget.value })} /> Below</label>
+      {/if}
     </div>
   </details>
 
@@ -584,6 +600,23 @@
     gap: 6px 14px;
     align-items: center;
     margin-top: 0;
+  }
+  .outside {
+    margin-top: 8px;
+  }
+  .chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .chip input {
+    width: 30px;
+    height: 22px;
+    padding: 1px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--bg);
   }
   .field {
     display: flex;

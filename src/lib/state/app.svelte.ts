@@ -4,7 +4,7 @@ import { contentHash } from '../core/bytes.ts';
 import { estimateFromColors } from '../core/estimate.ts';
 import { getLut } from '../core/palettes.ts';
 import { fixedRadiometry, signalToKelvin } from '../core/radiometry.ts';
-import { buildEqualization, range, renderKelvin, type Isotherm } from '../core/render.ts';
+import { buildEqualization, range, renderKelvin, type Isotherm, type OutOfRange } from '../core/render.ts';
 import { lineProfile, magicWand, maskOutline, statsFor, type Profile } from '../core/stats.ts';
 import { IDENTITY, applyTransform, cropView, flipHorizontal, flipVertical, rotate, srcToView, viewToSrc, type Transform } from '../core/transform.ts';
 import type { Point, Rect, ThermalImage } from '../core/types.ts';
@@ -39,6 +39,7 @@ export interface DocState {
   annotations: Annotation[];
   deltas: Delta[];
   isotherm: Isotherm;
+  outOfRange: OutOfRange;
   blend: BlendState;
 }
 
@@ -54,6 +55,8 @@ export interface Settings {
   invert: boolean;
   csvSemicolon: boolean;
   wandTol: number;
+  /** Last used out-of-range colours, the starting point for newly opened images. */
+  outOfRange: OutOfRange;
 }
 
 export interface Measure {
@@ -90,7 +93,7 @@ function defaultSettings(): Settings {
   } catch {
     /* ignore */
   }
-  return { unit: 'C', smooth: true, showHot: true, showCold: true, showLabels: true, showHistogram: true, stripPrivate: true, palette: 'iron', invert: false, csvSemicolon: semicolon, wandTol: 1.5 };
+  return { unit: 'C', smooth: true, showHot: true, showCold: true, showLabels: true, showHistogram: true, stripPrivate: true, palette: 'iron', invert: false, csvSemicolon: semicolon, wandTol: 1.5, outOfRange: { on: false, above: '#e8e8e8', below: '#3a3a3a' } };
 }
 
 let uid = 0;
@@ -157,6 +160,11 @@ function reviveState(base: DocState, stored: unknown): DocState {
       dimRest: !!i.dimRest,
     };
   }
+  if (s.outOfRange && typeof s.outOfRange === 'object') {
+    const o = s.outOfRange;
+    const hex = (v: unknown, fallback: string) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback);
+    out.outOfRange = { on: !!o.on, above: hex(o.above, base.outOfRange.above), below: hex(o.below, base.outOfRange.below) };
+  }
   if (s.blend && typeof s.blend === 'object') {
     const b = s.blend;
     out.blend = { on: !!b.on, opacity: Math.min(1, Math.max(0, num(b.opacity, 0.5))), dx: num(b.dx, 0), dy: num(b.dy, 0), scale: Math.min(2, Math.max(0.5, num(b.scale, 1))) };
@@ -196,6 +204,7 @@ export class Doc {
       annotations: [],
       deltas: [],
       isotherm: { mode: 'off', t1: r.min + (r.max - r.min) * 0.8, t2: r.max, color: '#00e676', dimRest: false },
+      outOfRange: { on: !!settings.outOfRange?.on, above: settings.outOfRange?.above ?? '#e8e8e8', below: settings.outOfRange?.below ?? '#3a3a3a' },
       blend: { on: false, opacity: 0.5, dx: 0, dy: 0, scale: 1 },
     };
     this.s = reviveState(base, load(`doc:${image.id}`));
@@ -300,6 +309,7 @@ export class Doc {
       hi: override?.hi ?? this.hi,
       eq: override ? null : this.eq,
       isotherm: override ? null : ($state.snapshot(this.s.isotherm) as Isotherm),
+      outOfRange: override ? null : ($state.snapshot(this.s.outOfRange) as OutOfRange),
     });
     ctx.putImageData(img, 0, 0);
   }
@@ -576,6 +586,7 @@ class AppState {
     const lo = src.lo;
     const hi = src.hi;
     const iso = $state.snapshot(src.s.isotherm) as Isotherm;
+    const oor = $state.snapshot(src.s.outOfRange) as OutOfRange;
     for (const d of this.docs) {
       if (d === src) continue;
       d.s.palette = palette;
@@ -585,6 +596,7 @@ class AppState {
       d.s.lo = lo;
       d.s.hi = hi;
       d.s.isotherm = { ...iso };
+      d.s.outOfRange = { ...oor };
       d.commit();
     }
     if (src.s.auto) {

@@ -2,7 +2,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { getLut } from '../core/palettes.ts';
-  import { colorPosition } from '../core/render.ts';
+  import { colorPosition, outsideColor, parseColor } from '../core/render.ts';
   import { fmtTemp } from '../core/units.ts';
   import { baseName, canvasToBlob, downloadBlob } from '../export/download.ts';
   import { app, type Doc } from '../state/app.svelte.ts';
@@ -108,10 +108,18 @@ void main() { float l = 0.72 + 0.28 * max(0.0, dot(normalize(vNrm), normalize(ve
         data[o] = (gx / (gw - 1) - 0.5) * 2 * sx;
         data[o + 1] = (0.5 - gy / (gh - 1)) * 2 * sy;
         data[o + 2] = (t - min) / span;
-        const j = Math.round(colorPosition(t, doc.lo, doc.hi, doc.eq) * (n - 1)) * 3;
-        data[o + 3] = lut[j] / 255;
-        data[o + 4] = lut[j + 1] / 255;
-        data[o + 5] = lut[j + 2] / 255;
+        const own = outsideColor(t, doc.lo, doc.hi, doc.s.outOfRange);
+        if (own) {
+          const c = parseColor(own);
+          data[o + 3] = c[0] / 255;
+          data[o + 4] = c[1] / 255;
+          data[o + 5] = c[2] / 255;
+        } else {
+          const j = Math.round(colorPosition(t, doc.lo, doc.hi, doc.eq) * (n - 1)) * 3;
+          data[o + 3] = lut[j] / 255;
+          data[o + 4] = lut[j + 1] / 255;
+          data[o + 5] = lut[j + 2] / 255;
+        }
         // Normal from central differences (z is scaled later in the shader).
         const dzx = (zAt(Math.min(gw - 1, gx + 1), gy) - zAt(Math.max(0, gx - 1), gy)) / ((4 * sx) / (gw - 1));
         const dzy = (zAt(gx, Math.max(0, gy - 1)) - zAt(gx, Math.min(gh - 1, gy + 1))) / ((4 * sy) / (gh - 1));

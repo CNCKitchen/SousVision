@@ -226,6 +226,24 @@ export function drawScaleBar(ctx: CanvasRenderingContext2D, doc: Doc, x: number,
   const lut = getLut(doc.s.palette, doc.s.invert).rgb;
   const n = lut.length / 3;
   const iso = doc.s.isotherm;
+  // Own out-of-range colours are shown as caps above and below the gradient.
+  const caps = !range && doc.s.outOfRange.on;
+  if (caps) {
+    const cap = 18 * u;
+    const gap = 4 * u;
+    ctx.lineWidth = Math.max(1, u);
+    ctx.strokeStyle = theme.outline ?? theme.line;
+    for (const [cy, color] of [
+      [y, doc.s.outOfRange.above],
+      [y + h - cap, doc.s.outOfRange.below],
+    ] as const) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, cy, barW, cap);
+      ctx.strokeRect(x, cy, barW, cap);
+    }
+    y += cap + gap;
+    h -= (cap + gap) * 2;
+  }
   const rows = Math.max(2, Math.round(h));
   for (let i = 0; i < rows; i++) {
     const t = hi - ((i + 0.5) / rows) * (hi - lo);

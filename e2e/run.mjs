@@ -236,6 +236,25 @@ await page.mouse.up();
 check('dragging the window shifts both limits', numIn(await loInput.inputValue()) < 20 && numIn(await hiInput.inputValue()) < dragged);
 await page.getByRole('button', { name: 'Auto', exact: true }).click();
 check('Auto restores the full range', near(numIn(await hiInput.inputValue()), autoHi, 0.05) && near(numIn(await loInput.inputValue()), autoLo, 0.05));
+// own colours outside the range
+await hiInput.fill('30');
+await hiInput.press('Enter');
+await loInput.fill('20');
+await loInput.press('Enter');
+const hotPx = real ? [82, 132] : [61, 76];
+const clamped = await canvasPixel(...hotPx);
+await section('Palette').getByLabel('Own colours outside the range').check();
+const ownAbove = await canvasPixel(...hotPx);
+check('pixels above the range get their own colour', ownAbove.slice(0, 3).join() === '232,232,232' && clamped.join() !== ownAbove.join(), ownAbove.join(','));
+await section('Palette').getByLabel('Colour above the range').fill('#00ffff');
+check('the above colour can be chosen', (await canvasPixel(...hotPx)).slice(0, 3).join() === '0,255,255');
+await section('Palette').getByLabel('Colour below the range').fill('#ff00ff');
+const barEnds = await page.evaluate(() => { const c = document.querySelector('.scalebar .bar canvas'); const d = c.getContext('2d').getImageData(0, 0, 1, c.height).data; return [Array.from(d.slice(0, 3)).join(), Array.from(d.slice(-4, -1)).join()]; });
+check('the scale bar shows both colours beyond its handles', barEnds[0] === '0,255,255' && barEnds[1] === '255,0,255', barEnds.join(' / '));
+await shot(page, '05-out-of-range');
+await section('Palette').getByLabel('Own colours outside the range').uncheck();
+check('switching it off restores the palette end colour', (await canvasPixel(...hotPx)).join() === clamped.join());
+await page.getByRole('button', { name: 'Auto', exact: true }).click();
 check('histogram is drawn beside the scale', await page.evaluate(() => { const c = document.querySelector('.scalebar canvas.hist'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n > 200; }));
 
 // ── 6. Measurements ────────────────────────────────────────────────────────────────────────

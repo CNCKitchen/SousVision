@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { handles, mapAnnotation, moveHandle, type Annotation } from '../src/lib/core/annotations.ts';
 import { PALETTES, buildRgb, getLut } from '../src/lib/core/palettes.ts';
 import { flirRadiometry, flukeRadiometry } from '../src/lib/core/radiometry.ts';
-import { buildEqualization, histogram, renderKelvin } from '../src/lib/core/render.ts';
+import { buildEqualization, histogram, outsideColor, renderKelvin } from '../src/lib/core/render.ts';
 import { lineProfile, magicWand, maskOutline, statsFor } from '../src/lib/core/stats.ts';
 import { IDENTITY, applyTransform, cropView, flipHorizontal, flipVertical, rotate, srcToView, viewSize, viewToSrc, type Transform } from '../src/lib/core/transform.ts';
 import { fmtDelta, fmtTemp, kToUnit, parseTemp, unitToK } from '../src/lib/core/units.ts';
@@ -74,6 +74,24 @@ describe('palettes and rendering', () => {
     expect(out[2]).not.toBe(0xff0000ff);
     renderKelvin(k, out, { lut, lo: 280, hi: 340, isotherm: { mode: 'between', t1: 325, t2: 290, color: '#00ff00', dimRest: true } });
     expect([out[0] === 0xff00ff00, out[1] === 0xff00ff00, out[2] === 0xff00ff00, out[3] === 0xff00ff00]).toEqual([false, true, true, false]);
+  });
+  it('paints temperatures outside the range in their own colours when asked', () => {
+    const k = new Float32Array([280, 300, 310, 320, 340]);
+    const out = new Uint32Array(5);
+    const lut = getLut('rainbow').packed;
+    const outOfRange = { on: true, above: '#ffffff', below: '#102030' };
+    renderKelvin(k, out, { lut, lo: 300, hi: 320, outOfRange });
+    expect(out[0]).toBe(0xff302010); // below → #102030 (packed as ABGR)
+    expect(out[4]).toBe(0xffffffff); // above
+    expect(out[1]).toBe(lut[0]); // the limits themselves belong to the scale
+    expect(out[3]).toBe(lut[lut.length - 1]);
+    renderKelvin(k, out, { lut, lo: 300, hi: 320, outOfRange: { ...outOfRange, on: false } });
+    expect([out[0], out[4]]).toEqual([lut[0], lut[lut.length - 1]]);
+    // an isotherm still wins over the out-of-range colour
+    renderKelvin(k, out, { lut, lo: 300, hi: 320, outOfRange, isotherm: { mode: 'above', t1: 330, t2: 0, color: '#ff0000', dimRest: false } });
+    expect(out[4]).toBe(0xff0000ff);
+    expect(outsideColor(340, 300, 320, outOfRange)).toBe('#ffffff');
+    expect(outsideColor(310, 300, 320, outOfRange)).toBeNull();
   });
   it('histogram equalisation is monotonic and spends colours on populated bins', () => {
     const k = new Float32Array(1000);

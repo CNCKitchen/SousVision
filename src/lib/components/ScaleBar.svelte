@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import { getLut } from '../core/palettes.ts';
-  import { colorPosition, histogram, inIsotherm } from '../core/render.ts';
+  import { colorPosition, histogram, inIsotherm, parseColor } from '../core/render.ts';
   import { niceTicks } from '../core/ticks.ts';
   import { UNIT_LABEL, fmtNum, kToUnit, parseTemp, unitToK } from '../core/units.ts';
   import { app, type Doc } from '../state/app.svelte.ts';
@@ -47,10 +47,19 @@
     const px = new Uint32Array(img.data.buffer);
     const lut = getLut(doc.s.palette, doc.s.invert).packed;
     const iso = doc.s.isotherm;
-    const [ir, ig, ib] = [parseInt(iso.color.slice(1, 3), 16), parseInt(iso.color.slice(3, 5), 16), parseInt(iso.color.slice(5, 7), 16)];
+    const packed = (css: string) => {
+      const [r, g, b] = parseColor(css);
+      return (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
+    };
+    const isoColor = packed(iso.color);
+    const out = doc.s.outOfRange;
+    const over = packed(out.above);
+    const under = packed(out.below);
     for (let y = 0; y < h; y++) {
       const t = tOf(y + 0.5);
-      if (iso.mode !== 'off' && inIsotherm(t, iso)) px[y] = (0xff000000 | (ib << 16) | (ig << 8) | ir) >>> 0;
+      if (iso.mode !== 'off' && inIsotherm(t, iso)) px[y] = isoColor;
+      else if (out.on && t > doc.hi) px[y] = over;
+      else if (out.on && t < doc.lo) px[y] = under;
       else px[y] = lut[Math.round(colorPosition(t, doc.lo, doc.hi, doc.eq) * (lut.length - 1))];
     }
     ctx.putImageData(img, 0, 0);
@@ -143,8 +152,11 @@
     <canvas class="hist" bind:this={hist} style:height="{H}px"></canvas>
     <div class="bar">
       <canvas bind:this={bar}></canvas>
-      <div class="shade" style:top="0" style:height="{Math.max(0, yOf(doc.hi))}px"></div>
-      <div class="shade" style:top="{yOf(doc.lo)}px" style:bottom="0"></div>
+      {#if !doc.s.outOfRange.on}
+        <!-- Without own colours, the clamped ends of the palette are dimmed outside the range. -->
+        <div class="shade" style:top="0" style:height="{Math.max(0, yOf(doc.hi))}px"></div>
+        <div class="shade" style:top="{yOf(doc.lo)}px" style:bottom="0"></div>
+      {/if}
       <div
         class="window"
         class:active={dragging === 'window'}

@@ -13,6 +13,24 @@ export interface Isotherm {
   dimRest: boolean;
 }
 
+/** Separate colours for everything hotter or colder than the colour scale. */
+export interface OutOfRange {
+  on: boolean;
+  above: string;
+  below: string;
+}
+
+/** CSS colour for a temperature outside lo…hi, or null when it is inside (or the option is off). */
+export function outsideColor(t: number, lo: number, hi: number, o?: OutOfRange | null): string | null {
+  if (!o || !o.on) return null;
+  return t > hi ? o.above : t < lo ? o.below : null;
+}
+
+function pack(css: string): number {
+  const [r, g, b] = parseColor(css);
+  return (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
+}
+
 export interface RenderOptions {
   lut: Uint32Array;
   lo: number;
@@ -20,6 +38,7 @@ export interface RenderOptions {
   /** Optional histogram-equalisation curve from `buildEqualization`. */
   eq?: Float32Array | null;
   isotherm?: Isotherm | null;
+  outOfRange?: OutOfRange | null;
 }
 
 export function range(kelvin: Float32Array): { min: number; max: number; minIndex: number; maxIndex: number } {
@@ -118,17 +137,27 @@ export function renderKelvin(kelvin: Float32Array, out: Uint32Array, o: RenderOp
   const n = lut.length;
   const scale = 1 / (o.hi - lo || 1);
   const iso = o.isotherm && o.isotherm.mode !== 'off' ? o.isotherm : null;
-  let isoColor = 0;
-  if (iso) {
-    const [r, g, b] = parseColor(iso.color);
-    isoColor = (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
-  }
+  const isoColor = iso ? pack(iso.color) : 0;
+  const oor = o.outOfRange && o.outOfRange.on ? o.outOfRange : null;
+  const over = oor ? pack(oor.above) : 0;
+  const under = oor ? pack(oor.below) : 0;
+  const hi = o.hi;
   const eqN = eq ? eq.length : 0;
   for (let i = 0; i < kelvin.length; i++) {
     const t = kelvin[i];
     if (iso && inIsotherm(t, iso)) {
       out[i] = isoColor;
       continue;
+    }
+    if (oor) {
+      if (t > hi) {
+        out[i] = over;
+        continue;
+      }
+      if (t < lo) {
+        out[i] = under;
+        continue;
+      }
     }
     let f = (t - lo) * scale;
     f = f < 0 ? 0 : f > 1 ? 1 : f;
