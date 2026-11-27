@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Browser check that drives the real app through every feature.
 //   npm run dev            (in one terminal)
 //   npm run e2e            (in another)

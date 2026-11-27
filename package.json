@@ -13,22 +13,27 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "node e2e/run.mjs",
-    "licenses": "node scripts/check-licenses.mjs"
+    "licenses": "node scripts/check-licenses.mjs",
+    "e2e:offline": "node e2e/offline.mjs",
+    "licenses:all": "node scripts/check-licenses.mjs --all"
   },
   "dependencies": {
-    "fflate": "^0.8.3"
+    "fflate": "^0.8.3",
+    "svelte": "^5.59.2",
+    "workbox-window": "^7.4.1"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@types/node": "^26.6.11",
     "playwright-core": "^1.65.1",
-    "svelte": "^5.59.2",
     "svelte-check": "^4.7.8",
     "typescript": "^6.0.3",
     "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
-    "workbox-build": "^7.4.1",
-    "workbox-window": "^7.4.1"
+    "workbox-build": "^7.4.1"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Type check, unit tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run licenses
+      - run: npm run check
+      # The private camera samples are not in the repository; the parser tests then run on
+      # synthetic files that follow the same layouts.
+      - run: npm test
+      - run: npm run build
+
+  browser:
+    name: Browser check (synthetic image)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chromium
+      - run: npm run build
+      - name: Run the app through every feature
+        env:
+          TC_CHANNEL: ''
+          TC_URL: http://localhost:4173/
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf "$TC_URL" > /dev/null && break; sleep 1; done
+          node e2e/run.mjs
+          node e2e/offline.mjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: e2e/screenshots/*.png
+          if-no-files-found: ignore

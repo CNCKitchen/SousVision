@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
 import { handles, mapAnnotation, moveHandle, type Annotation } from '../src/lib/core/annotations.ts';
 import { PALETTES, buildRgb, getLut } from '../src/lib/core/palettes.ts';

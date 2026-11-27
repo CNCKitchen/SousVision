@@ -92,7 +92,7 @@
       {/if}
       <circle class="pt avg" class:cur={p.current} cx={x(i)} cy={y(p.avg)} r={p.current ? 5 : 3.5} />
       {#if n <= 14 || i % Math.ceil(n / 12) === 0}
-        <text class="tick" x={x(i)} y={H - m.b + 16} text-anchor="middle">{short(p)}</text>
+        <text class="tick" x={x(i)} y={H - m.b + 16} text-anchor={n > 1 && i === n - 1 ? 'end' : n > 1 && i === 0 ? 'start' : 'middle'}>{short(p)}</text>
       {/if}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <rect class="hit" x={x(i) - (W - m.l - m.r) / Math.max(1, n - 1) / 2} y={m.t} width={(W - m.l - m.r) / Math.max(1, n - 1)} height={H - m.t - m.b} onpointerenter={() => (hoverI = i)} onpointerleave={() => (hoverI = null)} />

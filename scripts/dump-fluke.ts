@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Dev helper: node scripts/dump-fluke.ts <file>  — prints trailer structure without private values.
 import { readFileSync } from 'node:fs';
 import { walkJpeg } from '../src/lib/parsers/jpeg.ts';

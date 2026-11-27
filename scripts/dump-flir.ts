@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Dev helper: node scripts/dump-flir.ts <file>  — prints FFF structure; private values are masked.
 import { readFileSync } from 'node:fs';
 import { walkJpeg } from '../src/lib/parsers/jpeg.ts';

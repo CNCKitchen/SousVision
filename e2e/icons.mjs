@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 // Renders the PWA icons from the SVG logo: node e2e/icons.mjs
 import { chromium } from 'playwright-core';
 import { readFileSync } from 'node:fs';

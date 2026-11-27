@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Colour palettes as gradient stops. Inferno, Magma and Cividis are sampled from the
-// CC0 matplotlib / Nuñez et al. colour maps, Turbo from Google's Apache-2.0 colour map.
+// Colour palettes as gradient stops. Inferno and Magma are sampled from the CC0 matplotlib
+// colour maps, Cividis from Nuñez et al. (as distributed with matplotlib), Turbo from Google's
+// Apache-2.0 colour map.
 // "Iron" and "Rainbow" are generic thermography gradients defined here, not vendor data.
 
 export interface Palette {
