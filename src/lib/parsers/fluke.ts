@@ -57,14 +57,13 @@ function parseFooter(f: Uint8Array, jpegLength: number): Footer | null {
       break;
     }
   }
-  // Fixed-width, space-padded strings: make, model, serial placeholder.
-  const strings = r
-    .str(40, Math.min(f.length - 40, 106))
-    .split(/\s{2,}/)
-    .map((x) => x.trim())
-    .filter((x) => /^[A-Za-z][\w-]{1,30}$/.test(x));
-  if (strings[0]) out.make = strings[0];
-  if (strings[1]) out.model = strings[1];
+  // Fixed-width, space-padded strings: make at 50, model at 82 (32 bytes each).
+  const word = (off: number) => {
+    const w = f.length >= off + 32 ? r.str(off, 32) : '';
+    return /^[A-Za-z][\w -]{1,30}$/.test(w) ? w : undefined;
+  };
+  out.make = word(50);
+  out.model = word(82);
   // Two float64 values after the strings hold a GPS position when the phone had a fix.
   if (f.length >= 162) {
     const dv = new DataView(f.buffer, f.byteOffset, f.byteLength);
@@ -184,7 +183,8 @@ export const flukePlugin: ParserPlugin = {
     if (version !== 2) warnings.push(`Unknown trailer version ${version}; decoded with the version 2 layout.`);
     if (lo / 64 < 150 || hi / 64 > 1300) warnings.push('Temperature data is outside the plausible range; the file layout may have changed.');
 
-    const emissivity = footer?.emissivity ?? 0.95;
+    // float32 → tidy decimal (0.949999988 → 0.95)
+    const emissivity = Math.round((footer?.emissivity ?? 0.95) * 1000) / 1000;
     const reflectedC = footer?.reflectedC ?? 25;
     const make = footer?.make ? footer.make.charAt(0).toUpperCase() + footer.make.slice(1) : 'Fluke';
     const model = footer?.model ?? 'TC01A';

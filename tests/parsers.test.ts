@@ -62,6 +62,7 @@ describe('Fluke parser — synthetic fixture', () => {
     expect([img.width, img.height]).toEqual([w, h]);
     expect(Array.from(img.signal)).toEqual(Array.from(raw));
     expect(img.capturedAt).toBe('2026-03-04 05:06:07');
+    expect(img.camera).toBe('Synth DEMO');
     expect(img.radiometry.defaults.emissivity).toBeCloseTo(0.95, 5);
     expect(img.radiometry.defaults.reflectedK).toBeCloseTo(298.15, 3);
     expect(img.stepK).toBeCloseTo(1 / 16);
@@ -178,6 +179,7 @@ describe.skipIf(fluke.length === 0)('Fluke TC01A samples', () => {
       const img = thermal(sample(name)!, name);
       expect([img.width, img.height], name).toEqual([192, 256]);
       expect(img.warnings, name).toEqual([]);
+      expect(img.camera, name).toBe('Fluke TC01A');
       const r = range(imageKelvin(img));
       expect(C(r.min)).toBeGreaterThan(-20);
       expect(C(r.max)).toBeLessThan(150);

@@ -156,8 +156,8 @@ function readCamera(fff: Uint8Array, rec: FffRecord): CameraInfo {
   const emissivity = r.f32(0x20);
   return {
     cal,
-    emissivity: emissivity > 0 && emissivity <= 1 ? emissivity : 0.95,
-    reflectedK: pos(r.f32(0x28), 293.15),
+    emissivity: emissivity > 0 && emissivity <= 1 ? Math.round(emissivity * 1000) / 1000 : 0.95,
+    reflectedK: Math.round(pos(r.f32(0x28), 293.15) * 100) / 100,
     model: r.str(0xd4, 32),
     serial: r.str(0x104, 16),
     software: r.str(0x114, 16),
