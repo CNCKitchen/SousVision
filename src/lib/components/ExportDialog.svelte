@@ -139,7 +139,7 @@
     min-height: 300px;
     padding: 10px;
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--r);
     background: #08090b;
   }
   .preview.checker {
@@ -152,37 +152,14 @@
   }
   .lab {
     margin: 12px 0 5px;
-    font-size: 11px;
-    font-weight: 650;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--muted);
   }
   .lab:first-child {
     margin-top: 0;
   }
-  .seg {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    overflow: hidden;
-  }
+  /* Three long positions in a 250 px column: tighter than the global switch. */
   .seg button {
-    height: 28px;
-    border: 0;
-    border-right: 1px solid var(--line);
-    background: var(--panel-2);
-    font-size: 12px;
-    white-space: nowrap;
-  }
-  .seg button:last-child {
-    border-right: 0;
-  }
-  .seg button.on {
-    background: color-mix(in srgb, var(--accent) 24%, var(--panel-2));
-    color: #ffd2a6;
+    padding: 0 5px;
+    letter-spacing: 0.04em;
   }
   .checks {
     display: grid;
@@ -194,7 +171,7 @@
     margin: 8px 0 0;
   }
   .warn {
-    color: #ffd166;
+    color: var(--amber);
   }
   .more {
     display: flex;

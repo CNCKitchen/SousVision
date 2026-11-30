@@ -145,15 +145,17 @@
     width: 100%;
     height: auto;
     border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--bg);
+    border-radius: var(--r);
+    background: var(--well);
+    box-shadow: var(--inset);
   }
   .grid {
     stroke: var(--line);
   }
   .tick {
-    fill: var(--muted);
-    font-size: 11px;
+    fill: var(--dim);
+    font-family: var(--mono);
+    font-size: 10px;
   }
   .ln {
     fill: none;
@@ -171,7 +173,7 @@
     fill: var(--cold);
   }
   .ln.avg {
-    stroke: #f2f3f5;
+    stroke: var(--ink);
   }
   .ln.max,
   .ln.min {
@@ -179,7 +181,7 @@
     stroke-width: 1.5;
   }
   .pt.avg {
-    fill: #f2f3f5;
+    fill: var(--ink);
   }
   .pt.cur {
     stroke: var(--accent);
@@ -189,14 +191,14 @@
     fill: transparent;
   }
   .cursor {
-    stroke: rgba(255, 255, 255, 0.3);
+    stroke: var(--faint);
   }
   .legend {
     display: flex;
     gap: 16px;
     align-items: center;
     margin: 8px 0 12px;
-    color: var(--muted);
+    color: var(--dim);
     min-height: 20px;
   }
   .legend i {
@@ -211,24 +213,24 @@
     background: var(--hot);
   }
   i.avg {
-    background: #f2f3f5;
+    background: var(--ink);
   }
   i.min {
     background: var(--cold);
   }
   .read {
     margin-left: auto;
-    color: var(--text);
+    color: var(--ink);
   }
   .tablewrap {
     max-height: 190px;
     overflow: auto;
   }
   tr.cur td {
-    color: #ffd2a6;
+    color: var(--accent-d);
   }
   .warn {
-    color: #ffd166;
+    color: var(--amber);
     margin: 0 0 8px;
   }
 </style>

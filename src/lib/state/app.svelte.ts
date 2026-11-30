@@ -9,8 +9,9 @@ import { lineProfile, magicWand, maskOutline, statsFor, type Profile } from '../
 import { IDENTITY, applyTransform, cropView, flipHorizontal, flipVertical, rotate, srcToView, viewToSrc, type Transform } from '../core/transform.ts';
 import type { Point, Rect, ThermalImage } from '../core/types.ts';
 import type { Unit } from '../core/units.ts';
-import { buildDemoFile } from '../demo/synth.ts';
 import { parseThermalFile } from '../parsers/index.ts';
+// A real Fluke TC01A file; serial number, place name and GPS position were blanked.
+import demoUrl from '../../assets/demo/FLUKE-20261127152327198.jpg?url';
 
 export type Tool = 'select' | 'spot' | 'line' | 'rect' | 'ellipse' | 'polygon' | 'wand' | 'crop';
 
@@ -67,7 +68,7 @@ export interface Measure {
   mask?: Uint8Array;
 }
 
-const KEY = 'thermalcheck:';
+const KEY = 'sousvision:';
 
 function load<T>(key: string): T | null {
   try {
@@ -540,9 +541,19 @@ class AppState {
     if (loaded > 1 && this.docs.length > first) this.active = first;
   }
 
-  loadDemo(): void {
-    const res = parseThermalFile(buildDemoFile(), 'Demo scene (synthetic).jpg');
-    if (res.kind === 'thermal') this.addImage(res.image);
+  async loadDemo(): Promise<void> {
+    this.busy++;
+    try {
+      const response = await fetch(demoUrl);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const res = parseThermalFile(new Uint8Array(await response.arrayBuffer()), 'FLUKE-20261127152327198.jpg');
+      if (res.kind === 'thermal') this.addImage(res.image);
+      else this.toast('The demo image could not be read', 'error');
+    } catch (e) {
+      this.toast(`The demo image could not be loaded (${(e as Error)?.message ?? e})`, 'error');
+    } finally {
+      this.busy--;
+    }
   }
 
   /** Creates an estimated image from a plain picture. */

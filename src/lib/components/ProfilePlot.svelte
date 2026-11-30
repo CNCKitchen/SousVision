@@ -67,8 +67,9 @@
   .plot {
     margin: 6px 0 0;
     border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--bg);
+    border-radius: var(--r);
+    background: var(--well);
+    box-shadow: var(--inset);
   }
   svg {
     display: block;
@@ -81,8 +82,9 @@
     stroke-width: 1;
   }
   .tick {
-    fill: var(--muted);
-    font-size: 9.5px;
+    fill: var(--dim);
+    font-family: var(--mono);
+    font-size: 9px;
   }
   .curve {
     fill: none;
@@ -91,17 +93,18 @@
     stroke-linejoin: round;
   }
   .cursor {
-    stroke: rgba(255, 255, 255, 0.35);
+    stroke: var(--faint);
   }
   .dot {
-    fill: #fff;
+    fill: var(--ink);
   }
   .read {
-    fill: #fff;
-    font-size: 10.5px;
+    fill: var(--ink);
+    font-family: var(--mono);
+    font-size: 10px;
     font-weight: 600;
     paint-order: stroke;
-    stroke: var(--bg);
+    stroke: var(--well);
     stroke-width: 3px;
   }
 </style>

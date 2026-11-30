@@ -2,12 +2,14 @@
 <script lang="ts">
   import { LIMITATIONS } from '../export/actions.ts';
   import { app } from '../state/app.svelte.ts';
+  import { UI_THEMES, theme } from '../state/theme.svelte.ts';
   import Modal from './Modal.svelte';
 
   const repo = __REPO_URL__;
   const version = __APP_VERSION__;
   const keys: [string, string][] = [
     ['V S L R E P W C', 'Select, spot, line, rectangle, ellipse, polygon, magic wand, crop'],
+    ['Shift / Ctrl/⌘ drag', 'With the spot tool: place the spot on the hottest / coldest pixel in the window'],
     ['A / F', 'Auto range / fit range to the selected measurement'],
     ['Ctrl/⌘ Z, Ctrl/⌘ Shift Z', 'Undo, redo'],
     ['Delete', 'Remove the selected measurement'],
@@ -18,9 +20,19 @@
   ];
 </script>
 
-<Modal title="About ThermalCheck" width={680} onclose={() => (app.modal = null)}>
+<Modal title="About SousVision" width={680} onclose={() => (app.modal = null)}>
+  <div class="appearance">
+    <span id="uitheme-label" class="lab">Appearance</span>
+    <div class="seg" role="radiogroup" aria-labelledby="uitheme-label">
+      {#each UI_THEMES as t}
+        <button role="radio" aria-checked={theme.choice === t.id} class:on={theme.choice === t.id} onclick={() => theme.set(t.id)}>{t.label}</button>
+      {/each}
+    </div>
+    <small>Light or dark chassis. <b>System</b> follows the operating system.</small>
+  </div>
+
   <p>
-    ThermalCheck reads the per-pixel temperature data that thermal cameras embed in their pictures and lets you re-colour, re-scale and measure them. Everything runs in your browser; files are never uploaded.
+    SousVision reads the per-pixel temperature data that thermal cameras embed in their pictures and lets you re-colour, re-scale and measure them. Everything runs in your browser; files are never uploaded.
   </p>
 
   <h3>Supported cameras</h3>
@@ -45,7 +57,7 @@
 
   <h3>Privacy</h3>
   <p>
-    Camera files can contain a serial number, a place name and GPS coordinates. ThermalCheck shows these as private under “File info” and leaves them out of exports by default. Measurements are remembered in this browser's local storage only.
+    Camera files can contain a serial number, a place name and GPS coordinates. SousVision shows these as private under “File info” and leaves them out of exports by default. Measurements are remembered in this browser's local storage only.
   </p>
 
   <p class="muted fine">
@@ -56,9 +68,22 @@
 </Modal>
 
 <style>
-  h3 {
-    margin: 18px 0 6px;
-    font-size: 13px;
+  .appearance {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding: 2px 0 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .appearance small {
+    font-size: 11.5px;
+    color: var(--faint);
+  }
+  .appearance small b {
+    font-weight: 600;
+    color: var(--dim);
   }
   p {
     margin: 0 0 8px;
@@ -81,7 +106,7 @@
   .keys dt {
     font-family: var(--mono);
     font-size: 12px;
-    color: var(--muted);
+    color: var(--dim);
     white-space: nowrap;
   }
   .keys dd {
@@ -90,8 +115,5 @@
   .fine {
     margin-top: 18px;
     font-size: 12px;
-  }
-  a {
-    color: var(--accent);
   }
 </style>

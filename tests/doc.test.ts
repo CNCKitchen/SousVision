@@ -4,12 +4,13 @@ import { estimateFromColors, guessPalette } from '../src/lib/core/estimate.ts';
 import { buildRgb, getPalette } from '../src/lib/core/palettes.ts';
 import { addPngText, crc32, encodeGrey16Png } from '../src/lib/core/pngwrite.ts';
 import { niceTicks } from '../src/lib/core/ticks.ts';
-import { buildDemoFile, buildFlukeFile } from '../src/lib/demo/synth.ts';
+import { buildFlukeFile } from '../src/lib/demo/synth.ts';
 import { csvJoin } from '../src/lib/export/download.ts';
 import { Pdf, textWidth, toWinAnsi } from '../src/lib/export/pdf.ts';
 import { parseThermalFile } from '../src/lib/parsers/index.ts';
 import { decodeGreyPng } from '../src/lib/parsers/png16.ts';
 import { Doc, app } from '../src/lib/state/app.svelte.ts';
+import { DEMO_NAME, demoFile } from './helpers.ts';
 
 // Minimal localStorage for the persistence tests.
 const store = new Map<string, string>();
@@ -24,7 +25,7 @@ Object.defineProperty(globalThis, 'localStorage', {
 });
 
 function demoDoc(): Doc {
-  const res = parseThermalFile(buildDemoFile(), 'demo.jpg');
+  const res = parseThermalFile(demoFile(), DEMO_NAME);
   if (res.kind !== 'thermal') throw new Error('demo did not parse');
   return new Doc(res.image, app.settings);
 }
@@ -135,8 +136,9 @@ describe('document state', () => {
 
   it('per-measurement emissivity only affects that measurement', () => {
     const d = demoDoc();
-    d.add({ id: 'a', type: 'spot', label: 'Sp1', x: 61.5, y: 76.5 });
-    d.add({ id: 'b', type: 'spot', label: 'Sp2', x: 61.5, y: 76.5, eps: 0.6 });
+    // The warm palm of the hand, well above the reflected temperature.
+    d.add({ id: 'a', type: 'spot', label: 'Sp1', x: 85.5, y: 128.5 });
+    d.add({ id: 'b', type: 'spot', label: 'Sp2', x: 85.5, y: 128.5, eps: 0.6 });
     const a = d.measures.get('a')!.stats.avg;
     const b = d.measures.get('b')!.stats.avg;
     expect(b).toBeGreaterThan(a + 3);
@@ -158,7 +160,7 @@ describe('document state', () => {
     expect(d.levelsInRange).toBeGreaterThan(10);
   });
 
-  it('warns about private fields in the demo metadata', () => {
+  it('warns about private fields in the metadata', () => {
     const res = parseThermalFile(buildFlukeFile({ width: 4, height: 4, raw: new Uint16Array(16).fill(19000), gps: { lat: 1, lon: 2 } }), 'x.jpg');
     expect(res.kind === 'thermal' && res.image.meta.filter((m) => m.private).length).toBe(3);
   });
@@ -181,8 +183,8 @@ describe('colour-based estimate', () => {
 describe('export helpers', () => {
   it('writes PNG text chunks that survive a decode', () => {
     const png = encodeGrey16Png(new Uint16Array([1, 2, 3, 4]), 2, 2);
-    const tagged = addPngText(png, { Software: 'ThermalCheck', Note: 'ε ≈ 0.95 °C' });
-    expect(new TextDecoder('latin1').decode(tagged)).toContain('Software\0ThermalCheck');
+    const tagged = addPngText(png, { Software: 'SousVision', Note: 'ε ≈ 0.95 °C' });
+    expect(new TextDecoder('latin1').decode(tagged)).toContain('Software\0SousVision');
     expect(decodeGreyPng(tagged).width).toBe(2);
     expect((crc32(new TextEncoder().encode('123456789')) ^ 0xffffffff) >>> 0).toBe(0xcbf43926);
   });

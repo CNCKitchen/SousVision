@@ -2,14 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import { imageKelvin, signalToKelvin } from '../src/lib/core/radiometry.ts';
 import { range } from '../src/lib/core/render.ts';
-import { buildDemoFile, buildFlirFile, buildFlukeFile, flirCountsFor, shellJpeg } from '../src/lib/demo/synth.ts';
+import { buildFlirFile, buildFlukeFile, flirCountsFor, shellJpeg } from '../src/lib/demo/synth.ts';
 import { parseThermalFile } from '../src/lib/parsers/index.ts';
 import { walkJpeg } from '../src/lib/parsers/jpeg.ts';
 import { decodeGreyPng } from '../src/lib/parsers/png16.ts';
 import { encodeGrey16Png } from '../src/lib/core/pngwrite.ts';
 import { flukePlugin } from '../src/lib/parsers/fluke.ts';
 import { flirPlugin } from '../src/lib/parsers/flir.ts';
-import { C, sample, sampleNames } from './helpers.ts';
+import { C, DEMO_NAME, demoFile, sample, sampleNames } from './helpers.ts';
 
 function thermal(bytes: Uint8Array, name = 'x.jpg') {
   const r = parseThermalFile(bytes, name);
@@ -86,12 +86,24 @@ describe('Fluke parser — synthetic fixture', () => {
     const img = thermal(buildFlukeFile({ width: 16, height: 12, raw: new Uint16Array(192).fill(19000) }));
     expect([img.width, img.height]).toEqual([16, 12]);
   });
-  it('parses the built-in demo image', () => {
-    const img = thermal(buildDemoFile());
+});
+
+describe('bundled demo image', () => {
+  it('parses as a Fluke TC01A file with the camera\'s own min / max', () => {
+    const img = thermal(demoFile(), DEMO_NAME);
+    expect(img.camera).toBe('Fluke TC01A');
     expect([img.width, img.height]).toEqual([192, 256]);
-    const r = range(imageKelvin(img));
-    expect(C(r.min)).toBeGreaterThan(5);
-    expect(C(r.max)).toBeLessThan(90);
+    // The iSee app recorded its maximum, 34.52 °C, at (85, 128) and its minimum, 16.72 °C, at (32, 198).
+    const k = imageKelvin(img);
+    expect(C(k[128 * 192 + 85])).toBeCloseTo(34.52, 1);
+    expect(Math.abs(C(k[198 * 192 + 32]) - 16.72)).toBeLessThan(0.3);
+    const r = range(k);
+    expect(Math.abs(C(r.max) - 34.52)).toBeLessThan(0.6);
+    expect(Math.abs(C(r.min) - 16.72)).toBeLessThan(0.6);
+  });
+  it('carries no private metadata', () => {
+    const img = thermal(demoFile(), DEMO_NAME);
+    expect(img.meta.filter((m) => m.private)).toEqual([]);
   });
 });
 

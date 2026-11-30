@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Builders for synthetic camera files. They follow the documented layouts exactly, so the same
-// bytes exercise the real parsers in CI (where the private sample photos are not available)
-// and provide the in-app demo image. No vendor data is involved.
+// bytes exercise the real parsers in CI (where the private sample photos are not available).
+// No vendor data is involved.
 
 import { concat, encodeGrey16Png } from '../core/pngwrite.ts';
 
@@ -207,54 +207,4 @@ export function flirCountsFor(tK: number, emissivity = 0.95, reflectedK = 295.15
   // Atmosphere is ignored here; the parser's model adds < 0.3 K at 1 m.
   const s = (planck(tK) + ((1 - emissivity) / emissivity) * planck(reflectedK) + ((1 - windowTau) / (emissivity * windowTau)) * planck(298.15)) * emissivity * windowTau;
   return Math.max(0, Math.min(65535, Math.round(s)));
-}
-
-/** A made-up scene: a warm circuit board with hot components on a cool bench. Kelvin. */
-export function demoScene(width: number, height: number): Float32Array {
-  const t = new Float32Array(width * height);
-  const blobs = [
-    { x: 0.32, y: 0.3, r: 0.07, dt: 38 },
-    { x: 0.62, y: 0.44, r: 0.045, dt: 24 },
-    { x: 0.45, y: 0.68, r: 0.1, dt: 14 },
-    { x: 0.72, y: 0.74, r: 0.03, dt: 30 },
-  ];
-  let seed = 12345;
-  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296 - 0.5);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const u = x / width;
-      const v = y / height;
-      let k = 294.5 + 1.2 * v + 0.6 * Math.sin(u * 5);
-      // board
-      const inBoard = u > 0.14 && u < 0.86 && v > 0.14 && v < 0.88;
-      if (inBoard) k += 4 + 2.5 * Math.sin(u * 9) * Math.cos(v * 7);
-      // trace
-      if (inBoard && Math.abs(v - (0.3 + 0.24 * (u - 0.32) / 0.3)) < 0.012 && u > 0.32 && u < 0.62) k += 6;
-      for (const b of blobs) {
-        const d2 = ((u - b.x) ** 2 + ((v - b.y) * height / width) ** 2) / (b.r * b.r);
-        k += b.dt * Math.exp(-d2 * 1.6);
-      }
-      // cold spot
-      const dc = ((u - 0.85) ** 2 + ((v - 0.1) * height / width) ** 2) / 0.004;
-      k -= 7 * Math.exp(-dc);
-      t[y * width + x] = k + rnd() * 0.12;
-    }
-  }
-  return t;
-}
-
-/** Demo file in the Fluke layout (192 × 256, 1/16 K steps). */
-export function buildDemoFile(): Uint8Array {
-  const width = 192;
-  const height = 256;
-  const scene = demoScene(width, height);
-  const raw = new Uint16Array(width * height);
-  const eps = 0.95;
-  const refl = 298.15;
-  for (let i = 0; i < raw.length; i++) {
-    // Store apparent temperature so that the corrected value equals the scene temperature.
-    const app = Math.sqrt(Math.sqrt(eps * scene[i] ** 4 + (1 - eps) * refl ** 4));
-    raw[i] = Math.round((app * 64) / 4) * 4;
-  }
-  return buildFlukeFile({ width, height, raw, make: 'synthetic', model: 'DEMO', timestamp: '20260101120000', serial: 'DEMO-0000', province: 'Nowhere' });
 }

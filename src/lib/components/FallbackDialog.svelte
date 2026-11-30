@@ -82,7 +82,7 @@
     <p class="warn">{failed}</p>
   {:else}
     <p class="muted">
-      ThermalCheck can still <em>estimate</em> temperatures from the colours if you tell it which palette the picture uses and what the ends of its colour scale are. This is a rough guess: it is thrown off by JPEG compression, overlays, logos and scale bars in the picture, and it will be labelled as an estimate everywhere.
+      SousVision can still <em>estimate</em> temperatures from the colours if you tell it which palette the picture uses and what the ends of its colour scale are. This is a rough guess: it is thrown off by JPEG compression, overlays, logos and scale bars in the picture, and it will be labelled as an estimate everywhere.
     </p>
     <div class="grid">
       <figure>
@@ -130,7 +130,7 @@
     line-height: 1.5;
   }
   .warn {
-    color: #ffd166;
+    color: var(--amber);
   }
   .grid {
     display: grid;
@@ -147,12 +147,12 @@
     max-height: 300px;
     object-fit: contain;
     background: #000;
-    border-radius: 6px;
+    border-radius: var(--r);
   }
   figcaption {
     margin-top: 4px;
     font-size: 11.5px;
-    color: var(--muted);
+    color: var(--dim);
   }
   .form {
     display: flex;
@@ -171,7 +171,7 @@
   }
   .field > span {
     font-size: 11.5px;
-    color: var(--muted);
+    color: var(--dim);
   }
   .pals {
     display: grid;
@@ -184,9 +184,12 @@
     gap: 3px;
     padding: 5px;
     border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--panel-2);
+    border-radius: var(--r);
+    background: var(--well);
+    box-shadow: var(--inset);
+    color: var(--dim);
     font-size: 11.5px;
+    font-weight: 600;
     text-align: left;
   }
   .pal span {
@@ -194,6 +197,8 @@
     border-radius: 2px;
   }
   .pal.on {
+    color: var(--ink);
+    background: var(--panel);
     border-color: var(--accent);
     box-shadow: 0 0 0 1px var(--accent);
   }

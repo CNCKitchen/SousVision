@@ -222,27 +222,11 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    color: var(--muted);
+    color: var(--dim);
   }
   .bar select {
     max-width: 230px;
-    color: var(--text);
-  }
-  .seg {
-    display: flex;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    overflow: hidden;
-  }
-  .seg button {
-    height: 28px;
-    padding: 0 12px;
-    border: 0;
-    background: var(--panel-2);
-  }
-  .seg button.on {
-    background: color-mix(in srgb, var(--accent) 24%, var(--panel-2));
-    color: #ffd2a6;
+    color: var(--ink);
   }
   .views {
     display: grid;
@@ -272,7 +256,7 @@
     width: 100%;
     height: 100%;
     display: block;
-    border-radius: 4px;
+    border-radius: var(--r);
   }
   canvas.pixelated {
     image-rendering: pixelated;
@@ -290,14 +274,14 @@
   figcaption {
     margin-top: 6px;
     font-size: 12px;
-    color: var(--muted);
+    color: var(--dim);
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   figcaption strong {
-    color: var(--text);
+    color: var(--ink);
   }
   .scale {
     display: flex;
@@ -320,7 +304,7 @@
     min-height: 20px;
   }
   .warn {
-    color: #ffd166;
+    color: var(--amber);
     margin: 0 0 10px;
   }
 </style>

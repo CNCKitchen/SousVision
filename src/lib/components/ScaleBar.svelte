@@ -5,6 +5,7 @@
   import { niceTicks } from '../core/ticks.ts';
   import { UNIT_LABEL, fmtNum, kToUnit, parseTemp, unitToK } from '../core/units.ts';
   import { app, type Doc } from '../state/app.svelte.ts';
+  import { theme, token } from '../state/theme.svelte.ts';
 
   let { doc }: { doc: Doc } = $props();
 
@@ -76,6 +77,9 @@
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, w, h);
     if (!app.settings.showHistogram) return;
+    // Bars in the ink of the chassis; read again when the theme changes.
+    void theme.dark;
+    const ink = token('--ink');
     const rows = Math.max(8, Math.floor(h / 2));
     const counts = histogram(doc.kelvin, ext.t0, ext.t1, rows);
     let max = 1;
@@ -85,7 +89,8 @@
       if (!counts[i]) continue;
       const t = ext.t0 + ((i + 0.5) / rows) * (ext.t1 - ext.t0);
       const len = Math.max(1, Math.sqrt(counts[i] / max) * (w - 2));
-      ctx.fillStyle = t >= doc.lo && t <= doc.hi ? 'rgba(233,235,238,0.62)' : 'rgba(233,235,238,0.22)';
+      ctx.fillStyle = ink;
+      ctx.globalAlpha = t >= doc.lo && t <= doc.hi ? 0.5 : 0.16;
       ctx.fillRect(w - len, h - (i + 1) * rh, len, Math.max(1, rh - 0.4));
     }
   });
@@ -142,6 +147,7 @@
 </script>
 
 <div class="scalebar">
+  <div class="lab">Scale</div>
   <label class="limit" title="Upper limit of the colour scale">
     <input type="text" inputmode="decimal" aria-label="Range maximum" value={fmtNum(doc.hi, unit)} onchange={(e) => typed('hi', e)} onkeydown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()} />
     <span>{UNIT_LABEL[unit]}</span>
@@ -202,25 +208,33 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    width: 132px;
+    width: 136px;
     padding: 12px 10px;
     border-left: 1px solid var(--line);
     background: var(--panel);
+  }
+  .lab {
+    text-align: center;
   }
   .limit {
     display: flex;
     align-items: center;
     gap: 5px;
-    color: var(--muted);
+    color: var(--dim);
   }
+  /* The limits are readouts you can type into: the DRO window. */
   .limit input {
     width: 100%;
     text-align: right;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
   }
   .limit span {
     width: 18px;
     flex: none;
+    font-family: var(--mono);
+    font-size: 10px;
   }
   .track {
     position: relative;
@@ -236,21 +250,22 @@
   }
   .bar {
     position: relative;
-    border-radius: 3px;
+    border-radius: 2px;
     background: #000;
+    box-shadow: 0 0 0 1px var(--line-strong);
   }
   .bar canvas {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    border-radius: 3px;
+    border-radius: 2px;
   }
   .shade {
     position: absolute;
     left: 0;
     right: 0;
-    background: rgba(14, 16, 19, 0.62);
+    background: rgba(var(--glass), 0.7);
     pointer-events: none;
   }
   .window {
@@ -291,8 +306,9 @@
   }
   .ticks {
     position: relative;
-    color: var(--muted);
-    font-size: 11px;
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 10px;
   }
   .ticks span {
     position: absolute;
@@ -314,7 +330,7 @@
   }
   .note {
     font-size: 11px;
-    color: #ffd166;
+    color: var(--amber);
     text-align: center;
     cursor: help;
     visibility: hidden;

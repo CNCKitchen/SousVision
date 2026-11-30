@@ -9,7 +9,7 @@
   const doc = $derived(app.doc);
   const tools: [Tool, IconName, string][] = [
     ['select', 'select', 'Select / move (V)'],
-    ['spot', 'spot', 'Spot (S)'],
+    ['spot', 'spot', 'Spot (S) — Shift-drag a window to place it on the hottest pixel, Ctrl/⌘-drag for the coldest'],
     ['line', 'line', 'Line with profile (L)'],
     ['rect', 'rect', 'Rectangle (R)'],
     ['ellipse', 'ellipse', 'Ellipse (E)'],
@@ -18,20 +18,14 @@
     ['crop', 'crop', 'Crop (C)'],
   ];
   const units: Unit[] = ['C', 'F', 'K'];
+  const version = __APP_VERSION__;
 </script>
 
-<header class="toolbar">
-  <div class="brand" title="ThermalCheck">
-    <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
-      <defs>
-        <linearGradient id="tcg" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stop-color="#3b0f70" /><stop offset=".5" stop-color="#e8533a" /><stop offset="1" stop-color="#ffd43b" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="7" fill="url(#tcg)" />
-      <path d="M9 17l5 5 9-12" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
-    </svg>
-    <span>ThermalCheck</span>
+<header class="top">
+  <img class="brandmark" src="./sousvision-mark.svg" alt="" />
+  <div class="brand" title="SousVision v{version}">
+    <b>SousVision</b>
+    <span>CNC Kitchen · thermal image analysis · <i class="ver">v{version}</i></span>
   </div>
 
   <button class="btn" onclick={onopen} title="Open thermal images (O) — or drop / paste them anywhere"><Icon name="open" /> Open</button>
@@ -87,62 +81,78 @@
   {:else}
     <div class="spacer"></div>
   {/if}
-  <button class="btn icon ghost" onclick={() => (app.modal = 'about')} title="About, limitations and shortcuts" aria-label="About"><Icon name="info" size={18} /></button>
+  <button class="btn icon ghost" onclick={() => (app.modal = 'about')} title="About, appearance, limitations and shortcuts" aria-label="About"><Icon name="info" size={18} /></button>
 </header>
 
 <style>
-  .toolbar {
+  .top {
+    height: 52px;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
+    gap: 12px;
+    padding: 0 12px;
+    background: var(--chassis);
     border-bottom: 1px solid var(--line);
-    background: var(--panel);
+    flex: none;
+    /* Once everything that can shrink has, the row scrolls sideways rather
+       than running off the window. */
     overflow-x: auto;
+    overflow-y: hidden;
     scrollbar-width: none;
   }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 700;
-    font-size: 14px;
-    letter-spacing: 0.01em;
-    margin-right: 4px;
+  .top::-webkit-scrollbar {
+    display: none;
+  }
+  .brandmark {
+    width: 30px;
+    height: 30px;
+    display: block;
     flex: none;
+  }
+  .brand {
+    line-height: 1.12;
+    white-space: nowrap;
+    margin-right: 6px;
+  }
+  .brand b {
+    font-size: 14.5px;
+    font-weight: 700;
+    display: block;
+  }
+  .brand span {
+    font-size: 9.5px;
+    color: var(--dim);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 600;
+    font-family: var(--cond);
+  }
+  /* The version is a number, not another word of the caption. */
+  .brand .ver {
+    font-style: normal;
+    text-transform: none;
+    letter-spacing: 0.04em;
   }
   .group {
     display: flex;
-    gap: 3px;
+    gap: 2px;
     flex: none;
   }
   .spacer {
     flex: 1;
   }
-  .seg {
-    display: flex;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    overflow: hidden;
-    flex: none;
+  @media (max-width: 1439px) {
+    .brand span {
+      display: none;
+    }
   }
-  .seg button {
-    height: 28px;
-    min-width: 32px;
-    border: 0;
-    background: var(--panel-2);
-    color: var(--muted);
-  }
-  .seg button.on {
-    background: var(--panel-3);
-    color: var(--text);
-    font-weight: 650;
-  }
-  @media (max-width: 1180px) {
+  @media (max-width: 1240px) {
     .t {
       display: none;
     }
-    .brand span {
+  }
+  @media (max-width: 760px) {
+    .brand {
       display: none;
     }
   }

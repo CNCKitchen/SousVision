@@ -3,14 +3,14 @@
 //   npm run dev            (in one terminal)
 //   npm run e2e            (in another)
 // With the private sample photos in samples/ it verifies real readings; without them it
-// runs the same flow on the synthetic demo image. Screenshots go to e2e/screenshots/.
+// runs the same flow on the bundled demo image. Screenshots go to e2e/screenshots/.
 
 import { inflateSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch, sampleFiles, shot, SHOTS, URL_BASE } from './lib.mjs';
 
-const real = sampleFiles().length >= 10 && !process.env.TC_SYNTHETIC;
+const real = sampleFiles().length >= 10 && !process.env.SV_SYNTHETIC;
 const results = [];
 let failed = 0;
 function check(name, ok, detail = '') {
@@ -60,7 +60,7 @@ async function dragPx(x0, y0, x1, y1) {
   await page.mouse.move(b.x, b.y, { steps: 4 });
   await page.mouse.up();
 }
-const tool = (title) => page.locator(`.toolbar button[title^="${title}"]`).click();
+const tool = (title) => page.locator(`.top button[title^="${title}"]`).click();
 const canvasPixel = (px, py) =>
   page.evaluate(([x, y]) => Array.from(document.querySelector('.viewer canvas.thermal').getContext('2d').getImageData(x, y, 1, 1).data), [px, py]);
 const measures = () => page.locator('.measures .mrow').allInnerTexts();
@@ -110,11 +110,11 @@ await page.getByRole('button', { name: 'Try the demo image' }).click();
 await page.waitForSelector('.viewer canvas.thermal');
 const demoStatus = await page.locator('.status').innerText();
 check('demo image loads through the Fluke parser', demoStatus.includes('192 × 256'));
-check('demo image does not pose as a real camera', /synthetic/i.test(demoStatus) && !/fluke/i.test(demoStatus), demoStatus.split('\n')[0]);
+check('demo image is the bundled Fluke file', /fluke/i.test(demoStatus), demoStatus.split('\n')[0]);
 await shot(page, '02-demo');
 
 // ── 2. Loading: picker, drop, paste ────────────────────────────────────────────────────────
-let fluke1 = 'Demo scene', fluke2 = null, flirName = null;
+let fluke1 = '327198', fluke2 = null, flirName = null;
 if (real) {
   await page.locator('.strip .x').first().click({ force: true });
   const files = sampleFiles();
@@ -159,7 +159,7 @@ if (real) {
   const b = await hover(9, 212);
   check('Fluke 308491 (82,132) reads 34.46 °C', near(a, 34.459, 0.3), `${a}`);
   check('Fluke 308491 (9,212) reads 16.42 °C', near(b, 16.418, 0.3), `${b}`);
-  check('cursor coordinates are shown', (await page.locator('.status').innerText()).includes('x 9 · y 212'));
+  check('cursor coordinates are shown', (await page.locator('.status').innerText()).includes('X 9 · Y 212'));
   await pickByName(fluke2);
   const c = await hover(50, 205);
   const d = await hover(162, 139);
@@ -176,8 +176,8 @@ if (real) {
   check('automatic hot-spot marker shows the maximum', near(numIn(hot), 58.3, 0.3), hot);
   await pickByName(fluke1);
 } else {
-  const v = await hover(61, 76);
-  check('demo hot component reads about 64 °C', v > 55 && v < 70, `${v}`);
+  const v = await hover(85, 128);
+  check('demo hand reads 34.5 °C at the camera\'s own maximum', near(v, 34.52, 0.3), `${v}`);
 }
 check('hot and cold markers are drawn', (await page.locator('.overlay .auto').count()) === 2);
 
@@ -241,7 +241,7 @@ await hiInput.fill('30');
 await hiInput.press('Enter');
 await loInput.fill('20');
 await loInput.press('Enter');
-const hotPx = real ? [82, 132] : [61, 76];
+const hotPx = real ? [82, 132] : [85, 128];
 const clamped = await canvasPixel(...hotPx);
 await section('Palette').getByLabel('Own colours outside the range').check();
 const ownAbove = await canvasPixel(...hotPx);
@@ -258,12 +258,12 @@ await page.getByRole('button', { name: 'Auto', exact: true }).click();
 check('histogram is drawn beside the scale', await page.evaluate(() => { const c = document.querySelector('.scalebar canvas.hist'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n > 200; }));
 
 // ── 6. Measurements ────────────────────────────────────────────────────────────────────────
-const spotPx = real ? [82, 132] : [61, 76];
+const spotPx = real ? [82, 132] : [85, 128];
 await tool('Spot');
 await clickAt(...spotPx);
 let m = await measures();
 const spotVal = (await reading('Sp1'))[0];
-check('spot shows its reading', m.length === 1 && m[0].includes('Sp1') && (real ? near(spotVal, 34.459, 0.3) : spotVal > 50), m[0].replace(/\n/g, ' '));
+check('spot shows its reading', m.length === 1 && m[0].includes('Sp1') && near(spotVal, real ? 34.459 : 34.52, 0.3), m[0].replace(/\n/g, ' '));
 await clickAt(30, 40);
 check('second spot is numbered Sp2', (await measures()).some((t) => t.includes('Sp2')));
 
@@ -272,7 +272,7 @@ await dragPx(20, 128, 170, 132);
 m = await measures();
 check('line reports max / avg / min', m.some((t) => t.includes('Li1') && t.includes('⌀')), m.at(-1)?.replace(/\n/g, ' '));
 check('line shows a temperature profile plot', await page.locator('.plot svg path.curve').isVisible());
-check('tool returns to "select" after drawing a shape', (await page.locator('.toolbar button[title^="Select"]').getAttribute('aria-pressed')) === 'true' && (await page.locator('.toolbar button[title^="Line"]').getAttribute('aria-pressed')) === 'false');
+check('tool returns to "select" after drawing a shape', (await page.locator('.top button[title^="Select"]').getAttribute('aria-pressed')) === 'true' && (await page.locator('.top button[title^="Line"]').getAttribute('aria-pressed')) === 'false');
 await shot(page, '06-line-profile');
 const prof = await download(() => page.getByRole('button', { name: 'Profile CSV' }).click());
 check('profile CSV has one row per pixel along the line', prof.bytes.toString().trim().split(/\r?\n/).length > 140);
@@ -283,7 +283,21 @@ m = await measures();
 const rectText = m.find((t) => t.includes('Bx1')) ?? '';
 const rectNums = await reading('Bx1');
 check('rectangle reports max ≥ avg ≥ min', rectNums.length === 3 && rectNums[0] >= rectNums[1] && rectNums[1] >= rectNums[2], rectText.replace(/\n/g, ' '));
-if (real) check('rectangle around the hot spot contains the image maximum', near(rectNums[0], 34.5, 0.4), `${rectNums[0]}`);
+check('rectangle around the hot spot contains the image maximum', near(rectNums[0], 34.5, 0.4), `${rectNums[0]}`);
+
+// Spot tool: Shift-drag snaps to the window's hottest pixel, Ctrl-drag to its coldest.
+await tool('Spot');
+for (const [key, label, want, what] of [['Shift', 'Sp3', rectNums[0], 'max'], ['Control', 'Sp4', rectNums[2], 'min']]) {
+  await page.keyboard.down(key);
+  await dragPx(60, 100, 109, 159);
+  await page.keyboard.up(key);
+  const v = (await reading(label))[0];
+  check(`${key}-drag places a spot on the window ${what}`, near(v, want, 0.06), `${v} vs ${want}`);
+}
+await page.keyboard.press('ControlOrMeta+z');
+await page.keyboard.press('ControlOrMeta+z');
+check('undo removes the snapped spots', !(await measures()).some((t) => t.includes('Sp3')));
+await tool('Select');
 
 await tool('Ellipse');
 await dragPx(120, 30, 170, 80);
@@ -368,7 +382,7 @@ await page.keyboard.press('Escape');
 const iso = await openSection('Isotherm');
 await iso.getByRole('button', { name: 'Above' }).click();
 const thr = iso.locator('input[type=text]').first();
-await thr.fill(real ? '30' : '45');
+await thr.fill('30');
 await thr.press('Enter');
 const isoPx = await canvasPixel(...spotPx);
 check('isotherm "above" paints hot pixels in the alarm colour', isoPx[0] === 0 && isoPx[1] === 230 && isoPx[2] === 118, isoPx.join(','));
@@ -435,7 +449,7 @@ check('strip private metadata is on by default', await dlg.getByLabel('Strip pri
 const png = await download(() => dlg.getByRole('button', { name: 'Download PNG' }).click());
 const info = pngInfo(png.bytes);
 check('annotated PNG is exported at a useful size', info.width > 1000 && info.height >= 1400, `${info.width}×${info.height}`);
-check('PNG metadata holds no private fields', info.text.Software === 'ThermalCheck' && !Object.keys(info.text).some((key) => /serial|location|gps/i.test(key)), Object.keys(info.text).join(','));
+check('PNG metadata holds no private fields', info.text.Software === 'SousVision' && !Object.keys(info.text).some((key) => /serial|location|gps/i.test(key)), Object.keys(info.text).join(','));
 if (real) {
   // The exported file must not contain the camera serial or town from the source file.
   const src = readFileSync(sampleFiles().find((p) => p.includes('308491')));
@@ -511,12 +525,11 @@ await fb.locator('.field input').nth(0).fill(String(trueLo));
 await fb.locator('.field input').nth(1).fill(String(trueHi));
 await shot(page, '15-fallback-dialog');
 await fb.getByRole('button', { name: 'Estimate temperatures' }).click();
-await page.waitForSelector('.status .badge.warn');
-check('estimated image is clearly labelled', (await page.locator('.status .badge.warn').innerText()).includes('Estimated') && (await page.locator('.strip .est').count()) === 1);
+await page.waitForSelector('.status .est');
+check('estimated image is clearly labelled', /estimated/i.test(await page.locator('.status .est').innerText()) && (await page.locator('.strip .est').count()) === 1);
 const gE = await geom();
 const est = await hover(Math.round((spotPx[0] + 0.5) * (gE.iw / g0.iw)), Math.round((spotPx[1] + 0.5) * (gE.ih / g0.ih)));
-// The demo scene has a sharp peak that the reduced-size estimate smears, hence the wider tolerance there.
-check('colour-based estimate is close to the true temperature', near(est, spotVal, real ? 1.0 : 3.0), `${est} vs ${spotVal}`);
+check('colour-based estimate is close to the true temperature', near(est, spotVal, 1.0), `${est} vs ${spotVal}`);
 check('estimated images cannot change emissivity', (await section('Object parameters').innerText()).includes('estimated'));
 await shot(page, '16-estimated');
 await page.locator('.strip .item.on .x').click({ force: true });
@@ -618,5 +631,5 @@ await page.keyboard.press('Escape');
 
 check('no JavaScript errors during the whole run', errors.length === 0, errors.join(' | '));
 await browser.close();
-console.log(`\n${results.length - failed} of ${results.length} checks passed${real ? ' (real camera files)' : ' (synthetic demo image only)'}`);
+console.log(`\n${results.length - failed} of ${results.length} checks passed${real ? ' (real camera files)' : ' (bundled demo image only)'}`);
 process.exit(failed ? 1 : 0);

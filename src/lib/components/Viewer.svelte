@@ -32,7 +32,8 @@
     | { kind: 'move'; id: string; last: Point; moved: boolean }
     | { kind: 'handle'; id: string; index: number }
     | { kind: 'create'; id: string }
-    | { kind: 'crop'; x0: number; y0: number; x1: number; y1: number };
+    | { kind: 'crop'; x0: number; y0: number; x1: number; y1: number }
+    | { kind: 'spotbox'; mode: 'max' | 'min'; x0: number; y0: number; x1: number; y1: number };
   let drag = $state<Drag | null>(null);
   let poly = $state<Point[] | null>(null);
   let hover = $state<Point | null>(null);
@@ -76,8 +77,30 @@
     return doc.kelvin[Math.floor(p.y) * doc.width + Math.floor(p.x)];
   }
 
+  /** Pixel centre of the hottest or coldest pixel inside a window given in image coordinates. */
+  function extremeIn(x0: number, y0: number, x1: number, y1: number, mode: 'max' | 'min'): Point | null {
+    const xa = Math.max(0, Math.floor(Math.min(x0, x1)));
+    const xb = Math.min(doc.width - 1, Math.ceil(Math.max(x0, x1)) - 1);
+    const ya = Math.max(0, Math.floor(Math.min(y0, y1)));
+    const yb = Math.min(doc.height - 1, Math.ceil(Math.max(y0, y1)) - 1);
+    let best = mode === 'max' ? -Infinity : Infinity;
+    let at: Point | null = null;
+    for (let y = ya; y <= Math.max(ya, yb); y++) {
+      for (let x = xa; x <= Math.max(xa, xb); x++) {
+        const k = doc.kelvin[y * doc.width + x];
+        if (mode === 'max' ? k > best : k < best) {
+          best = k;
+          at = { x: x + 0.5, y: y + 0.5 };
+        }
+      }
+    }
+    return at;
+  }
+
   function onpointerdown(e: PointerEvent) {
-    if (e.button !== 0 && e.button !== 1) return;
+    // macOS may report Ctrl-click as a right click; the spot tool uses it for its window.
+    const ctrlClick = e.button === 2 && e.ctrlKey && app.tool === 'spot';
+    if (e.button !== 0 && e.button !== 1 && !ctrlClick) return;
     box!.setPointerCapture(e.pointerId);
     const p = toImg(e);
     if (e.button === 1 || spaceDown) {
@@ -111,7 +134,12 @@
     }
     if (!inside(p) && tool !== 'crop') return;
     const base = { id: newId(), label: '' };
-    if (tool === 'spot') {
+    if (tool === 'spot' && (e.shiftKey || e.ctrlKey || e.metaKey)) {
+      // Shift-drag: snap to the hottest pixel in the window; Ctrl/⌘-drag: the coldest.
+      e.preventDefault();
+      const q = clamp(p);
+      drag = { kind: 'spotbox', mode: e.shiftKey ? 'max' : 'min', x0: q.x, y0: q.y, x1: q.x, y1: q.y };
+    } else if (tool === 'spot') {
       doc.add({ ...base, type: 'spot', label: doc.nextLabel('spot'), x: p.x, y: p.y });
       doc.commit();
     } else if (tool === 'wand') {
@@ -143,7 +171,7 @@
       panY = drag.py + e.clientY - drag.sy;
       return;
     }
-    if (drag.kind === 'crop') {
+    if (drag.kind === 'crop' || drag.kind === 'spotbox') {
       const q = clamp(p);
       drag.x1 = q.x;
       drag.y1 = q.y;
@@ -175,6 +203,15 @@
     const d = drag;
     drag = null;
     if (!d) return;
+    if (d.kind === 'spotbox') {
+      // A click without a real window just looks at the pixel under the cursor.
+      const at = extremeIn(d.x0, d.y0, d.x1, d.y1, d.mode);
+      if (at) {
+        doc.add({ id: newId(), type: 'spot', label: doc.nextLabel('spot'), x: at.x, y: at.y });
+        doc.commit();
+      }
+      return;
+    }
     if (d.kind === 'crop') {
       const x = Math.min(d.x0, d.x1);
       const y = Math.min(d.y0, d.y1);
@@ -292,6 +329,10 @@
     app.cursor = null;
   }}
   {onwheel}
+  oncontextmenu={(e) => {
+    // macOS turns Ctrl-click into a right click; keep it for the spot window.
+    if (app.tool === 'spot') e.preventDefault();
+  }}
   ondblclick={() => {
     if (poly) finishPolygon();
   }}
@@ -387,6 +428,14 @@
         <path class="crop-dim" fill-rule="evenodd" d="M0 0H{S(doc.width)}V{S(doc.height)}H0zM{x} {y}v{h}h{w}v{-h}z" />
         <rect class="crop-box" {x} {y} width={w} height={h} />
       {/if}
+
+      {#if drag?.kind === 'spotbox'}
+        {@const at = extremeIn(drag.x0, drag.y0, drag.x1, drag.y1, drag.mode)}
+        <rect class="crop-box" x={S(Math.min(drag.x0, drag.x1))} y={S(Math.min(drag.y0, drag.y1))} width={S(Math.abs(drag.x1 - drag.x0))} height={S(Math.abs(drag.y1 - drag.y0))} />
+        {#if at}
+          <path class="ext {drag.mode === 'max' ? 'hot' : 'cold'}" d={drag.mode === 'max' ? `M${S(at.x)} ${S(at.y) - 5}l4.5 8h-9z` : `M${S(at.x)} ${S(at.y) + 5}l4.5 -8h-9z`} />
+        {/if}
+      {/if}
     </svg>
   </div>
 
@@ -394,7 +443,9 @@
     <div class="tip" style:left="{tip.x + 14}px" style:top="{tip.y + 16}px">{tip.text}</div>
   {/if}
 
-  {#if app.tool === 'polygon'}
+  {#if app.tool === 'spot'}
+    <div class="hint">Click to place · Shift-drag a window to snap to its hottest pixel · Ctrl/⌘-drag for the coldest</div>
+  {:else if app.tool === 'polygon'}
     <div class="hint">Click to add corners · double-click or Enter to finish · Esc to cancel</div>
   {:else if app.tool === 'crop'}
     <div class="hint">Drag a rectangle to crop</div>
@@ -424,8 +475,7 @@
     overflow: hidden;
     touch-action: none;
     user-select: none;
-    background:
-      radial-gradient(circle at 50% 40%, #171a1f, #0b0c0f 75%);
+    background: var(--stage);
   }
   .viewer.draw {
     cursor: crosshair;
@@ -435,7 +485,9 @@
   }
   .stage {
     position: absolute;
-    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.55);
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.18),
+      0 4px 18px rgba(0, 0, 0, 0.22);
   }
   canvas {
     position: absolute;
@@ -481,7 +533,7 @@
     fill: transparent;
   }
   .label {
-    font: 600 12px var(--font);
+    font: 600 12px var(--ui);
     fill: #fff;
     paint-order: stroke;
     stroke: rgba(0, 0, 0, 0.8);
@@ -493,7 +545,7 @@
     font-size: 11.5px;
   }
   .ann.sel .label {
-    fill: #ffd9b3;
+    fill: #cfe5f7;
   }
   .handle {
     fill: #fff;
@@ -534,28 +586,47 @@
     position: absolute;
     pointer-events: none;
     padding: 2px 7px;
-    border-radius: 5px;
-    background: rgba(10, 11, 13, 0.88);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    font-weight: 600;
+    border-radius: var(--r);
+    background: rgba(var(--glass), 0.94);
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
     white-space: nowrap;
   }
   .hint {
     position: absolute;
     left: 50%;
-    bottom: 12px;
+    top: 10px;
     transform: translateX(-50%);
-    padding: 5px 12px;
-    border-radius: 99px;
-    background: rgba(10, 11, 13, 0.85);
+    max-width: calc(100% - 24px);
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: var(--r);
+    background: rgba(var(--glass), 0.94);
     border: 1px solid var(--line);
-    color: var(--muted);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
     pointer-events: none;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .zoom {
     position: absolute;
-    right: 10px;
-    bottom: 10px;
+    right: 14px;
+    bottom: 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--dim);
+    border-color: var(--line-strong);
+    box-shadow: 0 1px 3px rgba(18, 22, 26, 0.14);
+    opacity: 0.85;
+  }
+  .zoom:hover:not(:disabled) {
+    opacity: 1;
+    color: var(--accent-d);
+    border-color: var(--accent);
   }
 </style>

@@ -8,7 +8,7 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 const repo: string = process.env.VITE_REPO_URL ?? (typeof pkg.repository === 'string' ? pkg.repository : (pkg.repository?.url ?? ''));
 
 export default defineConfig({
-  // Relative base so the build works under any GitHub Pages path.
+  // Relative base so the build works at any path (Cloudflare, a subfolder, file preview).
   base: './',
   define: {
     __REPO_URL__: JSON.stringify(/^https:\/\//.test(repo) ? repo.replace(/\.git$/, '') : ''),
@@ -18,13 +18,13 @@ export default defineConfig({
     svelte(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png'],
+      includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png', 'theme.js', 'sousvision-mark.svg'],
       manifest: {
-        name: 'ThermalCheck',
-        short_name: 'ThermalCheck',
+        name: 'SousVision',
+        short_name: 'SousVision',
         description: 'Analyse radiometric thermal images in the browser. Files never leave your device.',
-        theme_color: '#0f1114',
-        background_color: '#0e1013',
+        theme_color: '#e7e6e1',
+        background_color: '#e7e6e1',
         display: 'standalone',
         start_url: './',
         scope: './',
@@ -34,7 +34,8 @@ export default defineConfig({
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'] },
+      // jpg: the bundled demo image, so that it also works offline.
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2,webmanifest}'] },
     }),
   ],
   test: {

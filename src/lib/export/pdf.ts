@@ -116,7 +116,7 @@ export class Pdf {
     obj(2, `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${pageBase + i * 2} 0 R`).join(' ')}] >>`);
     obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
     obj(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
-    obj(5, `<< /Title (${toWinAnsi(info.title).replace(/[\\()]/g, '\\$&')}) /Producer (ThermalCheck) >>`);
+    obj(5, `<< /Title (${toWinAnsi(info.title).replace(/[\\()]/g, '\\$&')}) /Producer (SousVision) >>`);
     this.#images.forEach((im, i) => {
       obj(imgBase + i, `<< /Type /XObject /Subtype /Image /Width ${im.width} /Height ${im.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.jpeg.length} >>`, im.jpeg);
     });

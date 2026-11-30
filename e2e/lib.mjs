@@ -7,7 +7,7 @@ import { join } from 'node:path';
 export const ROOT = new URL('..', import.meta.url).pathname;
 export const SHOTS = join(ROOT, 'e2e', 'screenshots');
 export const SAMPLES = join(ROOT, 'samples');
-export const URL_BASE = process.env.TC_URL ?? 'http://localhost:5199/';
+export const URL_BASE = process.env.SV_URL ?? 'http://localhost:5199/';
 
 export function sampleFiles(prefix = '') {
   if (!existsSync(SAMPLES)) return [];
@@ -19,8 +19,8 @@ export function sampleFiles(prefix = '') {
 
 export async function launch(opts = {}) {
   mkdirSync(SHOTS, { recursive: true });
-  // Uses the installed Chrome; set TC_CHANNEL= to use a Playwright-managed Chromium instead.
-  const channel = process.env.TC_CHANNEL ?? 'chrome';
+  // Uses the installed Chrome; set SV_CHANNEL= to use a Playwright-managed Chromium instead.
+  const channel = process.env.SV_CHANNEL ?? 'chrome';
   const browser = await chromium.launch({ channel: channel || undefined, args: ['--enable-unsafe-swiftshader'] });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, acceptDownloads: true, ...opts });
   const page = await context.newPage();

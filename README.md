@@ -1,10 +1,10 @@
-# ThermalCheck
+# SousVision
 
 Analyse thermal images in your browser. Drop a picture from a supported camera, change the colour palette, narrow the temperature range for more contrast, and measure with spots, lines and areas.
 
-ThermalCheck reads the per-pixel temperature data that the camera embeds in the file. It does not guess from the colours of the picture. Everything runs locally: files are never uploaded, and the app works offline once it has loaded.
+SousVision reads the per-pixel temperature data that the camera embeds in the file. It does not guess from the colours of the picture. Everything runs locally: files are never uploaded, and the app works offline once it has loaded.
 
-![ThermalCheck showing the built-in synthetic demo image with a spot, a line and a rectangle](docs/screenshot.png)
+![SousVision showing the built-in demo image, a hand taken with a Fluke TC01A, with a spot, a line and a rectangle](docs/screenshot.png)
 
 ## Supported cameras
 
@@ -19,7 +19,7 @@ Always use the original file from the camera app. Messengers, photo apps and scr
 
 ## Using it
 
-1. Open the app and drop one or more images on it. Pasting and the **Open** button work too. **Try the demo image** loads a synthetic scene if you have no file at hand.
+1. Open the app and drop one or more images on it. Pasting and the **Open** button work too. **Try the demo image** loads a real Fluke TC01A picture if you have no file at hand.
 2. Pick a palette on the right. Drag the ends of the scale bar to narrow or widen the temperature range, type exact limits, or press **Auto**.
 3. Pick a tool in the toolbar and click or drag on the image. Measurements appear in the list with their readings.
 4. **Export** gives you an annotated PNG, a video frame, CSV files or a PDF report.
@@ -85,7 +85,7 @@ These are the decisions built into the tool, so you know what a number means.
 - **Trend** measures the same position in every open image of the same size, ordered by capture time.
 - **Undo** covers measurements, range, palette, emissivity, orientation and crop.
 - **Estimation from colours** scales the picture down to at most 640 pixels and maps each colour to the nearest palette colour between the two limits you enter.
-- The Fluke app's own min/max record is taken a pixel or so away from the true extremes of the stored frame, so ThermalCheck's image minimum and maximum can differ from the app's by up to about 0.3 K while individual pixels agree.
+- The Fluke app's own min/max record is taken a pixel or so away from the true extremes of the stored frame, so SousVision's image minimum and maximum can differ from the app's by up to about 0.3 K while individual pixels agree.
 
 ## File format notes
 
@@ -152,15 +152,16 @@ A static, client-side app: Vite, TypeScript and Svelte 5, Canvas 2D for the imag
 - [src/lib/state/](src/lib/state/) – app state, undo history and per-file storage.
 - [src/lib/export/](src/lib/export/) – PNG / CSV / ZIP export and a small PDF writer.
 - [src/lib/components/](src/lib/components/) – the user interface.
-- [src/lib/demo/](src/lib/demo/) – builders for synthetic files in both formats, used by the tests and the demo image.
+- [src/lib/demo/](src/lib/demo/) – builders for synthetic files in both formats, used by the tests.
+- [src/assets/demo/](src/assets/demo/) – the demo image, a real Fluke TC01A file whose serial number, place name and GPS position were blanked.
 
 Input files are treated as untrusted: all reads are bounds-checked, sizes are limited, the PNG inflater refuses to produce more than the header claims, and the parsers are fuzzed in the tests.
 
 ### Tests and sample files
 
-Real camera files contain personal data and are **not** in this repository. `samples/` is git-ignored.
+Real camera files contain personal data and are **not** in this repository, apart from the demo image, whose private fields were blanked. `samples/` is git-ignored.
 
-- Without samples, the tests build synthetic Fluke and FLIR files that follow the documented layouts and run the real parsers on them. This is what CI does.
+- Without samples, the tests build synthetic Fluke and FLIR files that follow the documented layouts and run the real parsers on them, and check the demo image against the camera's own readings. This is what CI does.
 - With your own files in `samples/`, extra tests check them. The golden values in [tests/parsers.test.ts](tests/parsers.test.ts) refer to the author's files and are skipped when those are absent.
 
 Browser checks drive the built app through every feature with Playwright:
@@ -170,15 +171,20 @@ npm run dev                # in one terminal
 npm run e2e                # in another; uses the installed Chrome
 ```
 
-Screenshots and exported files land in `e2e/screenshots/` (git-ignored). Set `TC_SYNTHETIC=1` to run on the demo image only, `TC_CHANNEL=` to use a Playwright-managed Chromium, and `TC_URL` to test another address such as `vite preview`. `e2e/offline.mjs` checks the offline PWA and the phone layout against a production build.
+Screenshots and exported files land in `e2e/screenshots/` (git-ignored). Set `SV_SYNTHETIC=1` to run on the demo image only, `SV_CHANNEL=` to use a Playwright-managed Chromium, and `SV_URL` to test another address such as `vite preview`. `e2e/offline.mjs` checks the offline PWA and the phone layout against a production build.
 
 ### Deployment
 
-[.github/workflows/deploy.yml](.github/workflows/deploy.yml) builds and publishes to GitHub Pages on every push to `main`. Enable it once under *Settings → Pages → Source: GitHub Actions*. The build uses relative paths, so it works under any repository name. The workflow passes the repository address to the build; the app shows it as its "Source code" link.
+The app is static files, served on Cloudflare by a Worker that has no script of its own ([wrangler.jsonc](wrangler.jsonc)). [public/_headers](public/_headers) sets the security headers and caching.
+
+- **From the command line:** `npx wrangler login` once, then `npm run deploy`, which builds and uploads `dist/`.
+- **On every push:** in the Cloudflare dashboard, go to *Workers & Pages → Create → Import a repository*, pick this repository and keep the defaults: build command `npm run build`, deploy command `npx wrangler deploy`. Pushes to `main` then go live, and other branches get preview URLs.
+
+The "Source code" link in the app, which the AGPL asks for, comes from `repository` in [package.json](package.json). Set `VITE_REPO_URL` at build time to point it elsewhere. The build uses relative paths, so `dist/` also works from any subfolder on another static host.
 
 ## Licence
 
-ThermalCheck is free software under the [GNU Affero General Public License v3.0 or later](LICENSE). If you run a modified version for others, the AGPL asks you to offer them its source.
+SousVision is free software under the [GNU Affero General Public License v3.0 or later](LICENSE). If you run a modified version for others, the AGPL asks you to offer them its source.
 
 Code that ships in the app: Svelte, fflate and workbox-window, all MIT. Colour maps: Inferno and Magma (CC0), Cividis (Nuñez et al., as distributed with matplotlib), Turbo (Apache-2.0); Iron and Rainbow are generic gradients defined in this project. Build tools are MIT, ISC, BSD or Apache-2.0, with one exception: `lightningcss` (MPL-2.0), which Vite uses for CSS minification at build time and which is not part of the app.
 

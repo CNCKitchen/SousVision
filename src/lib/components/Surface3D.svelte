@@ -6,6 +6,7 @@
   import { fmtTemp } from '../core/units.ts';
   import { baseName, canvasToBlob, downloadBlob } from '../export/download.ts';
   import { app, type Doc } from '../state/app.svelte.ts';
+  import { token } from '../state/theme.svelte.ts';
   import Icon from './Icon.svelte';
   import Modal from './Modal.svelte';
 
@@ -167,7 +168,9 @@ void main() { float l = 0.72 + 0.28 * max(0.0, dot(normalize(vNrm), normalize(ve
       canvas.height = h;
     }
     gl.viewport(0, 0, w, h);
-    gl.clearColor(0.043, 0.047, 0.059, 1);
+    // The stage colour of the chassis, so the surface sits where pictures do.
+    const bg = (token('--stage').match(/[0-9a-f]{2}/gi) ?? ['2e', '31', '35']).map((h) => parseInt(h, 16) / 255);
+    gl.clearColor(bg[0], bg[1], bg[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     const eye = [dist * Math.cos(el) * Math.sin(az), -dist * Math.cos(el) * Math.cos(az), dist * Math.sin(el)];
@@ -245,9 +248,9 @@ void main() { float l = 0.72 + 0.28 * max(0.0, dot(normalize(vNrm), normalize(ve
 <style>
   .wrap {
     height: min(62vh, 640px);
-    border-radius: 8px;
+    border-radius: var(--r);
     overflow: hidden;
-    background: #0b0c0f;
+    background: var(--stage);
     border: 1px solid var(--line);
   }
   canvas {
@@ -270,6 +273,6 @@ void main() { float l = 0.72 + 0.28 * max(0.0, dot(normalize(vNrm), normalize(ve
     align-items: center;
   }
   .warn {
-    color: #ffd166;
+    color: var(--amber);
   }
 </style>

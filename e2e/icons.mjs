@@ -6,8 +6,8 @@ const svg = readFileSync(new URL('../public/favicon.svg', import.meta.url), 'utf
 const browser = await chromium.launch({ channel: 'chrome' });
 for (const size of [192, 512]) {
   const page = await browser.newPage({ viewport: { width: size, height: size } });
-  // Maskable icons need a full-bleed background, so the rounded corners are filled in.
-  await page.setContent(`<body style="margin:0;background:#e8533a"><div style="width:${size}px;height:${size}px">${svg.replace('rx="7"', 'rx="0"').replace('<svg ', `<svg width="${size}" height="${size}" `)}</div>`);
+  // Maskable icons need a full-bleed background, so the disc sits on its own blue.
+  await page.setContent(`<body style="margin:0;background:#1877c0"><div style="width:${size}px;height:${size}px">${svg.replace('<svg ', `<svg width="${size}" height="${size}" `)}</div>`);
   await page.screenshot({ path: new URL(`../public/icon-${size}.png`, import.meta.url).pathname });
   await page.close();
 }

@@ -214,7 +214,7 @@
   </details>
 
   <details open>
-    <summary>Measurements <span class="badge">{doc.s.annotations.length}</span></summary>
+    <summary>Measurements <b class="tally">{doc.s.annotations.length}</b></summary>
     {#if !doc.s.annotations.length}
       <p class="muted empty">Pick a tool above and click or drag on the image. Spots, lines and areas show up here with their readings.</p>
     {/if}
@@ -502,7 +502,7 @@
     </dl>
     {#if doc.image.meta.some((m) => m.private)}
       <label class="check small"><input type="checkbox" bind:checked={reveal} /> Show private values</label>
-      <p class="muted small">Private values stay in the original file. Exports from ThermalCheck leave them out unless you switch that off in the export dialog.</p>
+      <p class="muted small">Private values stay in the original file. Exports from SousVision leave them out unless you switch that off in the export dialog.</p>
     {/if}
     {#each doc.image.warnings as w}
       <p class="warn small">{w}</p>
@@ -516,32 +516,46 @@
 
 <style>
   .panel {
-    width: 312px;
+    width: 336px;
     flex: none;
     overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
     border-left: 1px solid var(--line);
     background: var(--panel);
+    padding: 6px 15px 22px;
   }
   details {
-    border-bottom: 1px solid var(--line);
-    padding: 0 12px;
+    padding: 0;
   }
   details[open] {
-    padding-bottom: 12px;
+    padding-bottom: 14px;
   }
+  /* Section heads: condensed small caps over a seam, the way every
+     CNC Kitchen tool labels its faceplate. */
   summary {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 10px 0;
-    font-weight: 650;
-    font-size: 12px;
-    letter-spacing: 0.04em;
+    gap: 7px;
+    padding: 10px 0 5px;
+    margin-bottom: 9px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--cond);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--muted);
+    color: var(--ink);
     cursor: pointer;
     list-style: none;
     user-select: none;
+  }
+  details:not([open]) > summary {
+    margin-bottom: 0;
+    color: var(--dim);
+  }
+  summary:hover {
+    color: var(--accent-d);
   }
   summary::-webkit-details-marker {
     display: none;
@@ -558,35 +572,60 @@
   details[open] > summary::before {
     transform: rotate(90deg) translateX(2px);
   }
+  /* A tally beside the heading, pushed to the far end of the seam. */
+  .tally {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--dim);
+  }
+  summary .badge {
+    margin-left: auto;
+  }
+
+  /* The palettes, each shown as the ramp it paints. */
   .palettes {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 6px;
+    gap: 5px;
     margin-bottom: 10px;
   }
   .swatch {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     gap: 4px;
-    padding: 5px;
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    background: var(--panel-2);
+    padding: 5px 6px 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.2;
     text-align: left;
+    color: var(--dim);
+    background: var(--well);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    box-shadow: var(--inset);
   }
   .swatch:hover {
-    border-color: #454d59;
+    color: var(--ink);
+    border-color: var(--line-strong);
   }
-  .swatch.on {
+  .swatch.on,
+  .swatch.on:hover {
+    color: var(--ink);
+    background: var(--panel);
     border-color: var(--accent);
     box-shadow: 0 0 0 1px var(--accent);
   }
   .grad {
     height: 14px;
-    border-radius: 3px;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
   }
   .name {
-    font-size: 11.5px;
     padding-left: 1px;
   }
   .row {
@@ -597,7 +636,7 @@
   }
   .row.wrap {
     flex-wrap: wrap;
-    gap: 6px 14px;
+    gap: 7px 14px;
     align-items: center;
     margin-top: 0;
   }
@@ -608,15 +647,13 @@
     display: flex;
     align-items: center;
     gap: 6px;
+    font-size: 12px;
+    color: var(--dim);
     cursor: pointer;
   }
   .chip input {
     width: 30px;
     height: 22px;
-    padding: 1px;
-    border: 1px solid var(--line);
-    border-radius: 5px;
-    background: var(--bg);
   }
   .field {
     display: flex;
@@ -633,40 +670,18 @@
     flex: 0 1 92px;
   }
   .field > span {
-    font-size: 11px;
-    color: var(--muted);
+    font-size: 11.5px;
+    color: var(--dim);
   }
   .field input[type='color'] {
     width: 100%;
     height: 28px;
-    padding: 2px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--bg);
   }
   .row select {
     flex: 1;
   }
-  .seg {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    overflow: hidden;
-  }
-  .seg button {
-    height: 27px;
-    border: 0;
-    border-right: 1px solid var(--line);
-    background: var(--panel-2);
-  }
-  .seg button:last-child {
-    border-right: 0;
-  }
-  .seg button.on {
-    background: color-mix(in srgb, var(--accent) 24%, var(--panel-2));
-    color: #ffd2a6;
+  .seg + .row {
+    margin-top: 10px;
   }
   .row + .check {
     margin-top: 8px;
@@ -677,9 +692,10 @@
   p.small,
   p.empty {
     margin: 8px 0 0;
+    line-height: 1.45;
   }
-  p.warn {
-    color: #ffd166;
+  p.empty {
+    font-size: 11.5px;
   }
   .tri {
     display: inline-block;
@@ -703,27 +719,30 @@
     padding: 0;
   }
   .measures li {
-    border: 1px solid transparent;
-    border-radius: 7px;
+    border-radius: var(--r);
   }
   .measures li.sel {
-    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
-    background: var(--panel-2);
+    background: var(--well);
+    box-shadow: inset 2px 0 0 var(--accent);
   }
   .mrow {
     display: flex;
     align-items: center;
     gap: 7px;
-    padding: 4px 2px 4px 7px;
+    padding: 3px 2px 3px 7px;
     cursor: pointer;
-    border-radius: 7px;
+    border-radius: var(--r);
+    font-size: 12px;
   }
   .mrow:hover {
-    background: var(--panel-2);
+    background: var(--well);
   }
   .ico {
-    color: var(--muted);
+    color: var(--dim);
     display: flex;
+  }
+  .sel .ico {
+    color: var(--accent);
   }
   .lbl {
     font-weight: 600;
@@ -732,19 +751,22 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* Readings in the data face. */
   .val {
     margin-left: auto;
-    font-weight: 600;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
     white-space: nowrap;
   }
   .val.three {
     display: flex;
     gap: 9px;
-    font-weight: 500;
-    font-size: 12px;
+    font-weight: 400;
+    font-size: 11px;
   }
   .detail {
-    padding: 2px 8px 9px;
+    padding: 2px 8px 9px 9px;
   }
   .detail .row:first-child {
     margin-top: 2px;
@@ -765,12 +787,14 @@
   }
   .deltas select {
     height: 24px;
-    padding: 0 2px;
+    padding: 0 4px;
     max-width: 62px;
     font-size: 12px;
   }
   .dval {
     margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11.5px;
     white-space: nowrap;
   }
   .meta {
@@ -781,22 +805,17 @@
     font-size: 12px;
   }
   .meta dt {
-    color: var(--muted);
+    color: var(--dim);
     white-space: nowrap;
   }
   .meta dd {
     margin: 0;
+    font-family: var(--mono);
+    font-size: 11px;
     overflow-wrap: anywhere;
   }
   .meta + .check {
     margin-top: 8px;
-  }
-  .link {
-    border: 0;
-    padding: 0;
-    background: none;
-    color: var(--accent);
-    text-decoration: underline;
   }
   @media (max-width: 900px) {
     .panel {

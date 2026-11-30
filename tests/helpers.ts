@@ -17,3 +17,9 @@ export function sampleNames(prefix: string): string[] {
 }
 
 export const C = (k: number) => k - 273.15;
+
+/** The demo image bundled with the app (a real Fluke TC01A file with its private fields blanked). */
+export const DEMO_NAME = 'FLUKE-20261127152327198.jpg';
+export function demoFile(): Uint8Array {
+  return new Uint8Array(readFileSync(join(import.meta.dirname, '..', 'src', 'assets', 'demo', DEMO_NAME)));
+}

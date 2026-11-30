@@ -22,12 +22,12 @@ jobs:
       - run: npm run licenses
       - run: npm run check
       # The private camera samples are not in the repository; the parser tests then run on
-      # synthetic files that follow the same layouts.
+      # synthetic files that follow the same layouts and on the bundled demo image.
       - run: npm test
       - run: npm run build
 
   browser:
-    name: Browser check (synthetic image)
+    name: Browser check (demo image)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -40,11 +40,11 @@ jobs:
       - run: npm run build
       - name: Run the app through every feature
         env:
-          TC_CHANNEL: ''
-          TC_URL: http://localhost:4173/
+          SV_CHANNEL: ''
+          SV_URL: http://localhost:4173/
         run: |
           npx vite preview --port 4173 --strictPort &
-          for i in $(seq 1 30); do curl -sf "$TC_URL" > /dev/null && break; sleep 1; done
+          for i in $(seq 1 30); do curl -sf "$SV_URL" > /dev/null && break; sleep 1; done
           node e2e/run.mjs
           node e2e/offline.mjs
       - uses: actions/upload-artifact@v7

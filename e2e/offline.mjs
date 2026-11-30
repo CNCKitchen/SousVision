@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Checks the production build as an offline-capable PWA and at phone size.
 //   npm run build && npx vite preview --port 5198 &
-//   TC_URL=http://localhost:5198/ node e2e/offline.mjs
+//   SV_URL=http://localhost:5198/ node e2e/offline.mjs
 import { launch, shot, URL_BASE } from './lib.mjs';
 
 let failed = 0;
@@ -19,7 +19,7 @@ await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { t
 await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 });
 check('service worker controls the page', true);
 const manifest = await page.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json());
-check('web app manifest is installable', manifest.name === 'ThermalCheck' && manifest.display === 'standalone' && manifest.icons.length >= 2);
+check('web app manifest is installable', manifest.name === 'SousVision' && manifest.display === 'standalone' && manifest.icons.length >= 2);
 
 await context.setOffline(true);
 await page.reload();

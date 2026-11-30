@@ -4,11 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Analyse radiometric thermal images in your browser: change palette and temperature range, add spots, lines and areas. Files never leave your device." />
-    <meta name="theme-color" content="#0f1114" />
+    <meta name="theme-color" content="#e7e6e1" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
-    <title>ThermalCheck</title>
+    <title>SousVision by CNC Kitchen</title>
+    <style>
+      /* pre-CSS paint: chassis gray instead of a white flash, or the dark
+         chassis where that is what was chosen (figures match app.css). */
+      html { background: #e7e6e1; }
+      html[data-theme='dark'] { background: #1b1d20; }
+    </style>
+    <!-- Classic and blocking on purpose: it must run before the first paint. -->
+    <script src="./theme.js"></script>
   </head>
   <body>
     <div id="app"></div>

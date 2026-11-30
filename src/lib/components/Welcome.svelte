@@ -7,22 +7,28 @@
 </script>
 
 <main class="welcome">
-  <div class="card" class:over={app.dragOver}>
-    <div class="drop">
-      <Icon name="open" size={34} />
+  <div class="card">
+    <div class="starthead">
+      <b>Thermal image analysis</b>
+      <span>Re-colour, re-scale and measure the temperatures your thermal camera stored in the picture.</span>
+    </div>
+    <div class="tile" class:over={app.dragOver}>
+      <span class="role">Thermal image</span>
+      <span class="what">Fluke TC01A · FLIR ONE Pro · any picture (estimated)</span>
+      <Icon name="open" size={30} />
       <h1>Drop thermal images here</h1>
-      <p class="muted">or paste them, or</p>
+      <p class="drophint">or paste them, or</p>
       <div class="cta">
         <button class="btn primary" onclick={onopen}>Choose files</button>
         <button class="btn" onclick={() => app.loadDemo()}>Try the demo image</button>
       </div>
     </div>
     <ul class="facts">
-      <li><strong>Reads the real temperatures.</strong> Fluke TC01A (iSee app) and FLIR ONE Pro files carry per-pixel data; ThermalCheck uses that, not the colours.</li>
+      <li><strong>Reads the real temperatures.</strong> Fluke TC01A (iSee app) and FLIR ONE Pro files carry per-pixel data; SousVision uses that, not the colours.</li>
       <li><strong>Stays on your device.</strong> No upload, no account. Works offline once loaded.</li>
       <li><strong>Send the original file.</strong> Messengers and photo apps re-encode pictures and strip the thermal data.</li>
     </ul>
-    <p class="muted fine">
+    <p class="fine">
       Open-source (AGPL-3.0). Not affiliated with Fluke or FLIR. File formats are reverse-engineered and may change.
       <button class="link" onclick={() => (app.modal = 'about')}>Limitations</button>
     </p>
@@ -36,34 +42,81 @@
     place-items: center;
     padding: 24px;
     overflow: auto;
-    background: radial-gradient(circle at 50% 30%, #1a1d23, var(--bg) 70%);
+    background: var(--chassis);
   }
   .card {
-    width: min(100%, 600px);
-  }
-  .drop {
+    width: min(100%, 560px);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    padding: 44px 24px 36px;
-    border: 2px dashed #3a414b;
-    border-radius: 16px;
-    color: var(--muted);
-    transition: border-color 0.15s, background 0.15s;
+    gap: 18px;
   }
-  .over .drop {
+  .starthead {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    text-align: center;
+  }
+  .starthead b {
+    font-family: var(--cond);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .starthead span {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--faint);
+    text-wrap: balance;
+  }
+  /* A dashed well says "put something in me" without a label to say it. */
+  .tile {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 22px 20px 22px;
+    background: var(--panel);
+    border: 1px dashed var(--line-strong);
+    border-radius: 5px;
+    color: var(--dim);
+    transition:
+      border-color 120ms,
+      background 120ms;
+  }
+  .tile.over {
     border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 8%, transparent);
+    background: var(--accent-soft);
+  }
+  .role {
+    font-family: var(--cond);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .what {
+    font-size: 11.5px;
+    color: var(--faint);
+    margin-bottom: 12px;
+    text-align: center;
   }
   h1 {
-    margin: 8px 0 0;
-    font-size: 22px;
-    font-weight: 650;
-    color: var(--text);
+    margin: 6px 0 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--ink);
   }
   p {
     margin: 0;
+  }
+  .drophint {
+    font-size: 12px;
   }
   .cta {
     display: flex;
@@ -73,30 +126,27 @@
     justify-content: center;
   }
   .cta .btn {
-    height: 36px;
+    height: 34px;
     padding: 0 16px;
   }
   .facts {
-    margin: 22px 0 14px;
-    padding: 0;
+    margin: 0;
+    padding: 0 0 0 12px;
     list-style: none;
     display: grid;
-    gap: 9px;
-    color: var(--muted);
+    gap: 8px;
+    color: var(--dim);
     line-height: 1.5;
+    font-size: 12.5px;
+    border-left: 2px solid var(--line);
   }
   .facts strong {
-    color: var(--text);
+    color: var(--ink);
     font-weight: 600;
   }
   .fine {
-    font-size: 12px;
-  }
-  .link {
-    border: 0;
-    padding: 0;
-    background: none;
-    color: var(--accent);
-    text-decoration: underline;
+    font-size: 11.5px;
+    color: var(--faint);
+    text-align: center;
   }
 </style>

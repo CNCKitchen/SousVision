@@ -37,9 +37,9 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 7px 10px;
+    padding: 7px 12px;
     border-top: 1px solid var(--line);
-    background: var(--panel);
+    background: var(--chassis);
   }
   .items {
     display: flex;
@@ -58,7 +58,7 @@
     height: 62px;
     padding: 0;
     border: 2px solid transparent;
-    border-radius: 7px;
+    border-radius: var(--r);
     background: #000;
     overflow: hidden;
   }
@@ -94,7 +94,7 @@
     padding: 0 4px;
     border-radius: 3px;
     font-size: 9px;
-    background: #ffd166;
+    background: var(--amber);
     color: #1b1104;
     font-weight: 700;
   }
@@ -107,9 +107,10 @@
     display: grid;
     place-items: center;
     padding: 0;
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-strong);
     border-radius: 50%;
-    background: var(--panel-3);
+    background: var(--panel);
+    color: var(--dim);
     opacity: 0;
   }
   .item:hover .x,
@@ -120,14 +121,14 @@
     flex: none;
     width: 46px;
     height: 62px;
-    border: 1px dashed #3a414b;
-    border-radius: 7px;
-    background: none;
-    color: var(--muted);
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--r);
+    background: var(--panel);
+    color: var(--dim);
   }
   .add:hover {
-    color: var(--text);
-    border-color: var(--muted);
+    color: var(--accent-d);
+    border-color: var(--accent);
   }
   .batch {
     display: flex;

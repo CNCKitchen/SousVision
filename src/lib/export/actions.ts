@@ -30,7 +30,7 @@ export function defaultOptions(over: Partial<ComposeOptions> = {}): ComposeOptio
 /** Text chunks written into exported PNGs. Private entries only when the user opted in. */
 export function exportMetadata(doc: Doc, unit: Unit, strip: boolean): Record<string, string> {
   const out: Record<string, string> = {
-    Software: 'ThermalCheck',
+    Software: 'SousVision',
     Description: `Thermal image, scale ${fmtTemp(doc.lo, unit)} to ${fmtTemp(doc.hi, unit)}, palette ${doc.s.palette}${doc.image.estimated ? ', temperatures estimated from colours' : ''}`,
   };
   if (!strip) {
@@ -142,7 +142,7 @@ export async function exportAllZip(o: ComposeOptions): Promise<void> {
     await new Promise((r) => setTimeout(r)); // keep the page responsive
   }
   const zip = zipSync(files, { level: 0 });
-  downloadBlob(new Blob([zip as BlobPart], { type: 'application/zip' }), 'thermalcheck_export.zip');
+  downloadBlob(new Blob([zip as BlobPart], { type: 'application/zip' }), 'sousvision_export.zip');
 }
 
 export const LIMITATIONS: string[] = [
@@ -152,7 +152,7 @@ export const LIMITATIONS: string[] = [
   'Emissivity and reflected temperature strongly affect readings on shiny or low-emissivity surfaces.',
   'Both file formats are reverse-engineered and may stop working after app or firmware updates. Other camera models are untested.',
   'Pictures that were re-encoded (messengers, photo apps, screenshots) have lost the embedded data; temperatures estimated from colours are rough guesses.',
-  'ThermalCheck is not affiliated with Fluke or FLIR and is not a calibrated measuring instrument.',
+  'SousVision is not affiliated with Fluke or FLIR and is not a calibrated measuring instrument.',
 ];
 
 export async function exportPdf(doc: Doc, unit: Unit): Promise<void> {
@@ -162,7 +162,7 @@ export async function exportPdf(doc: Doc, unit: Unit): Promise<void> {
   const W = Pdf.W - M * 2;
   let y = M + 10;
   pdf.text('Thermal image report', M, y, 18, { bold: true });
-  pdf.text('ThermalCheck', Pdf.W - M, y, 9, { align: 'right', gray: 0.45 });
+  pdf.text('SousVision', Pdf.W - M, y, 9, { align: 'right', gray: 0.45 });
   y += 16;
   pdf.text(doc.image.name, M, y, 10, { gray: 0.35 });
   y += 10;

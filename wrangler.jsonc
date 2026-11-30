@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Cloudflare config: the app is pure static assets served by a Worker with no
+// script of its own. Deploy with `npm run deploy` (needs `npx wrangler login`
+// once), or connect the repo to Workers Builds so every push to main deploys.
+{
+  "name": "sousvision",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    // There is only index.html. Anything else that misses is a stale asset
+    // URL from an old deploy, and reloading into the app beats a bare 404.
+    "not_found_handling": "single-page-application"
+  },
+  // Workers Builds deploys a branch other than main with `wrangler preview`,
+  // which needs this block to exist; empty, a preview takes the settings
+  // above.
+  "previews": {}
+}

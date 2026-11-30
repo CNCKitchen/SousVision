@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// ThermalCheck — Copyright (C) 2026 Stefan Hermann and contributors
+// SousVision — Copyright (C) 2026 Stefan Hermann and contributors
 
 /** Parameters the user may change after capture. */
 export interface RadParams {
