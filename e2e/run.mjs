@@ -623,10 +623,15 @@ if (real) {
 }
 
 // ── 16. About / limitations ────────────────────────────────────────────────────────────────
-await page.getByRole('button', { name: 'About' }).click();
+await page.getByRole('button', { name: 'Settings' }).click();
 const about = await page.locator('.modal').innerText();
 check('limitations are listed in the app', /sensor resolution/.test(about) && /banding/.test(about) && /reverse-engineered/.test(about) && /re-encoded/.test(about) && /not affiliated/i.test(about));
 await shot(page, '23-about');
+await page.keyboard.press('Escape');
+check('the top bar links to the source code', (await page.getByRole('link', { name: 'Source code on GitHub' }).getAttribute('href')) === 'https://github.com/CNCKitchen/SousVision');
+await page.getByTitle('Impressum & Datenschutzerklärung').click();
+const imprint = await page.locator('.modal').innerText();
+check('the status strip opens the imprint and privacy policy', /Impressum/i.test(imprint) && /Hergatz/.test(imprint) && /Datenschutzerklärung/i.test(imprint) && /Cloudflare/.test(imprint));
 await page.keyboard.press('Escape');
 
 check('no JavaScript errors during the whole run', errors.length === 0, errors.join(' | '));

@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
   import About from './lib/components/About.svelte';
+  import Imprint from './lib/components/Imprint.svelte';
   import Compare from './lib/components/Compare.svelte';
   import ExportDialog from './lib/components/ExportDialog.svelte';
   import FallbackDialog from './lib/components/FallbackDialog.svelte';
@@ -164,6 +165,7 @@
     {:else}
       <div class="msg grow">DROP, PASTE OR OPEN A THERMAL IMAGE</div>
     {/if}
+    <button class="imprint" onclick={() => (app.modal = 'imprint')} title="Impressum & Datenschutzerklärung">§ <span class="ltxt">IMPRINT</span></button>
     <a class="local" href="https://www.cnckitchen.com" target="_blank" rel="noopener noreferrer">LOCAL ONLY <span class="ltxt">· FILES NEVER LEAVE YOUR BROWSER</span></a>
   </footer>
 
@@ -177,6 +179,8 @@
     {/key}
   {:else if app.modal === 'about'}
     <About />
+  {:else if app.modal === 'imprint'}
+    <Imprint />
   {:else if doc && app.modal === 'export'}
     <ExportDialog {doc} />
   {:else if doc && app.modal === 'compare'}
@@ -263,7 +267,8 @@
     color: #f0a58a;
     font-weight: 600;
   }
-  .status a {
+  .status a,
+  .status button.imprint {
     color: #b9bcbe;
     text-decoration: none;
     padding: 0 13px;
@@ -271,7 +276,17 @@
     border-left: 1px solid #3a3c3e;
     white-space: nowrap;
   }
-  .status a:hover {
+  .status button.imprint {
+    height: 100%;
+    background: none;
+    border: none;
+    border-left: 1px solid #3a3c3e;
+    border-radius: 0;
+    font: inherit;
+    cursor: pointer;
+  }
+  .status a:hover,
+  .status button.imprint:hover {
     color: #fff;
     background: #313335;
   }

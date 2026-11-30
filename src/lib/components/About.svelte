@@ -20,7 +20,7 @@
   ];
 </script>
 
-<Modal title="About SousVision" width={680} onclose={() => (app.modal = null)}>
+<Modal title="Settings & About" width={680} onclose={() => (app.modal = null)}>
   <div class="appearance">
     <span id="uitheme-label" class="lab">Appearance</span>
     <div class="seg" role="radiogroup" aria-labelledby="uitheme-label">
@@ -58,6 +58,7 @@
   <h3>Privacy</h3>
   <p>
     Camera files can contain a serial number, a place name and GPS coordinates. SousVision shows these as private under “File info” and leaves them out of exports by default. Measurements are remembered in this browser's local storage only.
+    <button class="link" onclick={() => (app.modal = 'imprint')}>Imprint &amp; privacy policy</button>
   </p>
 
   <p class="muted fine">

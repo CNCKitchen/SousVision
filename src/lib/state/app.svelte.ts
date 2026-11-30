@@ -462,7 +462,7 @@ export interface Toast {
   kind: 'info' | 'error';
 }
 
-export type Modal = null | 'export' | 'compare' | 'trend' | 'surface' | 'about' | 'report';
+export type Modal = null | 'export' | 'compare' | 'trend' | 'surface' | 'about' | 'imprint' | 'report';
 
 class AppState {
   docs = $state<Doc[]>([]);

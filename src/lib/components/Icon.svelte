@@ -33,6 +33,8 @@
     delta: 'M12 4l8 16H4z',
     target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
     lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
+    // Drawn from circles below (ScanRuler's gear): a dashed ring makes the teeth.
+    settings: '',
   } as const;
   export type IconName = keyof typeof ICONS;
 </script>
@@ -42,5 +44,11 @@
 </script>
 
 <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d={ICONS[name]} />
+  {#if name === 'settings'}
+    <circle cx="12" cy="12" r="8.2" stroke-width="3" stroke-dasharray="3.22 3.22" stroke-linecap="butt" />
+    <circle cx="12" cy="12" r="6.4" />
+    <circle cx="12" cy="12" r="2.6" stroke="var(--accent)" />
+  {:else}
+    <path d={ICONS[name]} />
+  {/if}
 </svg>
