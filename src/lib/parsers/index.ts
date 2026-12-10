@@ -2,9 +2,10 @@
 import { LIMITS, ParseError, type ParserPlugin, type ThermalImage } from '../core/types.ts';
 import { flirPlugin } from './flir.ts';
 import { flukePlugin } from './fluke.ts';
+import { infirayPlugin } from './infiray.ts';
 
 /** Add new camera formats here; each plugin turns a file into the common ThermalImage model. */
-export const plugins: ParserPlugin[] = [flukePlugin, flirPlugin];
+export const plugins: ParserPlugin[] = [infirayPlugin, flukePlugin, flirPlugin];
 
 export type ParseResult =
   | { kind: 'thermal'; image: ThermalImage }

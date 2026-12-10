@@ -200,6 +200,122 @@ export function buildFlirFile(s: FlirSpec): Uint8Array {
   return concat([shellJpeg(s.width, s.height, segs)]);
 }
 
+export interface InfiraySpec {
+  width: number;
+  height: number;
+  /** Sensor counts, row-major, landscape. */
+  raw: Uint16Array;
+  /** Object temperatures in °C, row-major; this is what the app shows and what the parser returns. */
+  celsius: Float32Array;
+  /** Emissivity in force; the camera stores it as a fraction at +42 of its block. */
+  emissivity?: number;
+  /** Reflected (reference) temperature in °C. */
+  refTempC?: number;
+  /** Ambient temperature in °C. */
+  ambientC?: number;
+  /** Relative humidity as a fraction. */
+  humidity?: number;
+  /** Measurement distance in metres. */
+  distanceM?: number;
+  /** 14 digits, YYYYMMDDHHMMSS. */
+  timestamp?: string;
+  module?: string;
+  serial?: string;
+  firmware?: string;
+}
+
+/** Offsets inside the appended blob, as the camera app writes them. */
+const IR_DEVICE = 223488;
+const IR_HEADER = 224266;
+const IR_MATRIX = 224293;
+
+export function buildInfirayFile(s: InfiraySpec): Uint8Array {
+  const count = s.width * s.height;
+  if (s.celsius.length !== count) throw new Error('celsius matrix does not match the size');
+  const png = encodeGrey16Png(s.raw, s.width, s.height);
+
+  // 32 bytes of frame statistics sit between the raw frame and the camera block.
+  const pad = IR_DEVICE - s.raw.length * 2 - 32;
+  if (pad < 0) throw new Error('raw frame does not fit the documented layout');
+
+  // The statistics record the camera appends after the raw frame: hot and cold count
+  // with the pixel each was found at, plus the average and the centre count.
+  let rawLo = 65535;
+  let rawHi = 0;
+  let loAt = 0;
+  let hiAt = 0;
+  let rawSum = 0;
+  for (let i = 0; i < s.raw.length; i++) {
+    const v = s.raw[i];
+    rawSum += v;
+    if (v < rawLo) {
+      rawLo = v;
+      loAt = i;
+    }
+    if (v > rawHi) {
+      rawHi = v;
+      hiAt = i;
+    }
+  }
+  const stats = new Uint8Array(32);
+  const sv = new DataView(stats.buffer);
+  sv.setUint16(0, 6500, true); // FPA average
+  sv.setUint16(2, 7484, true); // FPA temperature code
+  sv.setUint16(4, hiAt % s.width, true);
+  sv.setUint16(6, Math.floor(hiAt / s.width), true);
+  sv.setUint16(8, rawHi, true);
+  sv.setUint16(10, loAt % s.width, true);
+  sv.setUint16(12, Math.floor(loAt / s.width), true);
+  sv.setUint16(14, rawLo, true);
+  sv.setUint16(16, Math.round(rawSum / Math.max(1, s.raw.length)), true);
+  sv.setUint16(24, s.raw[(s.height >> 1) * s.width + (s.width >> 1)], true);
+
+  const dev = new Uint8Array(778);
+  const dv = new DataView(dev.buffer);
+  dv.setUint16(0, 6000, true); // cal_00, table offset
+  dv.setUint16(2, 3017, true); // shutter temperature, 0.1 K above 273.15
+  dv.setUint16(4, 3028, true); // detector temperature code
+  dv.setFloat32(6, 0.2705, true); // cal_01
+  dv.setFloat32(10, 35.992, true); // cal_02
+  dv.setFloat32(14, 4e-5, true); // cal_03
+  dv.setFloat32(18, 0.0057, true); // cal_04
+  dv.setFloat32(22, 0.7834, true); // cal_05
+  dv.setFloat32(26, 0, true); // user correction
+  dv.setFloat32(30, s.refTempC ?? 25, true);
+  dv.setFloat32(34, s.ambientC ?? 25, true);
+  dv.setFloat32(38, s.humidity ?? 0.45, true);
+  dv.setFloat32(42, s.emissivity ?? 0.95, true);
+  dv.setUint16(46, s.distanceM ?? 1, true);
+  dev.set(ascii((s.firmware ?? '2.00.220421').slice(0, 15)), 48);
+  dev.set(ascii((s.serial ?? 'SYNTH042').slice(0, 15)), 64);
+  dev.set(ascii((s.module ?? 'T3-317-13').slice(0, 31)), 80);
+
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const t of s.celsius) {
+    if (t < lo) lo = t;
+    if (t > hi) hi = t;
+  }
+  const header = new Uint8Array(27);
+  const hv = new DataView(header.buffer);
+  header[0] = 1;
+  hv.setFloat32(1, Math.floor(hi * 10) / 10, true);
+  hv.setFloat32(5, Math.floor(lo * 10) / 10, true);
+  hv.setFloat32(9, Math.floor(s.celsius[(s.height >> 1) * s.width + (s.width >> 1)] * 10) / 10, true);
+  header.set(ascii((s.timestamp ?? '20260102030405').padEnd(14, '0').slice(0, 14)), 13);
+
+  const matrix = new Uint8Array(s.celsius.buffer.slice(s.celsius.byteOffset, s.celsius.byteOffset + count * 4));
+  const rawBytes = new Uint8Array(s.raw.buffer.slice(s.raw.byteOffset, s.raw.byteOffset + count * 2));
+  // The app pads the blob to a constant 1 535 212 bytes and ends with a 177-byte
+  // footer; a fixture only needs the footer itself.
+  const footer = new Uint8Array(177);
+  footer.set(ascii('InfIRaY'), 0);
+  footer.set(ascii((s.module ?? 'T3-317-13').slice(0, 31)), 32);
+  footer.set(ascii((s.serial ?? 'SYNTH042').slice(0, 15)), 64);
+
+  return concat([png, rawBytes, stats, new Uint8Array(pad), dev, header, matrix, new Uint8Array(512), footer]);
+}
+
 /** Inverse of the FLIR conversion for the default synthetic calibration; used to author scenes. */
 export function flirCountsFor(tK: number, emissivity = 0.95, reflectedK = 295.15, windowTau = 0.8): number {
   const R1 = 17904, R2 = 0.0125, B = 1435, F = 1, O = -2550;

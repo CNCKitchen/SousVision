@@ -567,7 +567,7 @@ class AppState {
       width,
       height,
       signal: kelvin,
-      radiometry: fixedRadiometry(),
+      radiometry: fixedRadiometry('Temperatures estimated from the colours of this picture'),
       stepK: (hiK - loK) / 255,
       meta: [
         { label: 'Source', value: 'Colours of a picture without embedded thermal data' },

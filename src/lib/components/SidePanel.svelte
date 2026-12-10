@@ -421,7 +421,7 @@
       </div>
       <p class="muted small">File values: ε {doc.image.radiometry.defaults.emissivity.toFixed(2)}, reflected {fmtTemp(doc.image.radiometry.defaults.reflectedK, unit)}. Preset values are typical, not exact.</p>
     {:else}
-      <p class="muted small">Temperatures of this image are estimated from its colours, so emissivity cannot be re-applied.</p>
+      <p class="muted small">Emissivity cannot be re-applied to this image: {doc.image.radiometry.description.charAt(0).toLowerCase() + doc.image.radiometry.description.slice(1)}.</p>
     {/if}
   </details>
 

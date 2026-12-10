@@ -87,12 +87,15 @@ export function flirRadiometry(c: FlirCalibration, defaults: RadParams): Radiome
   };
 }
 
-/** Temperatures that are already final (estimated from colours, or computed images). */
-export function fixedRadiometry(): Radiometry {
+/**
+ * Temperatures that are already final: estimated from colours, computed images, or cameras that
+ * store a finished temperature matrix (infiRay) instead of a signal this app can convert.
+ */
+export function fixedRadiometry(description = 'Fixed values, no radiometric model', defaults?: RadParams): Radiometry {
   return {
     adjustable: false,
-    defaults: { emissivity: 1, reflectedK: 293.15 },
-    description: 'Fixed values, no radiometric model',
+    defaults: defaults ?? { emissivity: 1, reflectedK: 293.15 },
+    description,
     toKelvin: (s) => s,
   };
 }
