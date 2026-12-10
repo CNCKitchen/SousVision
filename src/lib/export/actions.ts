@@ -146,13 +146,14 @@ export async function exportAllZip(o: ComposeOptions): Promise<void> {
 }
 
 export const LIMITATIONS: string[] = [
-  'Detail is limited to the sensor resolution (Fluke TC01A: 256 × 192, FLIR ONE Pro: 160 × 120, upscaled by the camera). The tool cannot add detail.',
+  'Detail is limited to the sensor resolution (Fluke TC01A: 256 × 192, infiRay T3: 384 × 288, FLIR ONE Pro: 160 × 120, upscaled by the camera). The tool cannot add detail.',
   'Narrowing the temperature range only spreads the colours over the data that was captured. Fluke files step in 0.0625 K, so narrow ranges show banding.',
   'Changing colours does not improve the absolute accuracy of the camera, and saturated pixels cannot be recovered.',
   'Emissivity and reflected temperature strongly affect readings on shiny or low-emissivity surfaces.',
-  'Both file formats are reverse-engineered and may stop working after app or firmware updates. Other camera models are untested.',
+  'All file formats are reverse-engineered and may stop working after app or firmware updates. Other camera models are untested.',
+  'The infiRay app stores the temperatures it computed itself, so emissivity and reflected temperature cannot be re-applied to those files.',
   'Pictures that were re-encoded (messengers, photo apps, screenshots) have lost the embedded data; temperatures estimated from colours are rough guesses.',
-  'SousVision is not affiliated with Fluke or FLIR and is not a calibrated measuring instrument.',
+  'SousVision is not affiliated with Fluke, FLIR or infiRay and is not a calibrated measuring instrument.',
 ];
 
 export async function exportPdf(doc: Doc, unit: Unit): Promise<void> {

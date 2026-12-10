@@ -2,13 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import { imageKelvin, signalToKelvin } from '../src/lib/core/radiometry.ts';
 import { range } from '../src/lib/core/render.ts';
-import { buildFlirFile, buildFlukeFile, flirCountsFor, shellJpeg } from '../src/lib/demo/synth.ts';
+import { buildFlirFile, buildFlukeFile, buildInfirayFile, flirCountsFor, shellJpeg } from '../src/lib/demo/synth.ts';
 import { parseThermalFile } from '../src/lib/parsers/index.ts';
 import { walkJpeg } from '../src/lib/parsers/jpeg.ts';
 import { decodeGreyPng } from '../src/lib/parsers/png16.ts';
 import { encodeGrey16Png } from '../src/lib/core/pngwrite.ts';
 import { flukePlugin } from '../src/lib/parsers/fluke.ts';
 import { flirPlugin } from '../src/lib/parsers/flir.ts';
+import { infirayPlugin } from '../src/lib/parsers/infiray.ts';
 import { C, DEMO_NAME, demoFile, sample, sampleNames } from './helpers.ts';
 
 function thermal(bytes: Uint8Array, name = 'x.jpg') {
@@ -148,10 +149,77 @@ describe('FLIR parser — synthetic fixture', () => {
   });
 });
 
+describe('infiRay T3 parser — synthetic fixture', () => {
+  const w = 160;
+  const h = 120;
+  const celsius = Float32Array.from({ length: w * h }, (_, i) => 20 + (i % w) / 8);
+  const raw = Uint16Array.from(celsius, (t) => 4000 + Math.round((t - 20) * 60));
+  const file = buildInfirayFile({ width: w, height: h, raw, celsius, emissivity: 0.78, timestamp: '20260203040506' });
+
+  it('reads size, temperatures and metadata', () => {
+    expect(infirayPlugin.detect(file)).toBe(true);
+    const img = thermal(file);
+    expect(img.format).toBe('infiray-xtherm');
+    expect(img.camera).toBe('infiRay T3-317-13');
+    expect([img.width, img.height]).toEqual([w, h]);
+    expect(img.capturedAt).toBe('2026-02-03 04:05:06');
+    expect(img.warnings).toEqual([]);
+    const k = imageKelvin(img);
+    for (let i = 0; i < k.length; i += 37) expect(k[i]).toBeCloseTo(celsius[i] + 273.15, 4);
+    expect(img.meta.find((m) => m.label === 'Stored emissivity')?.value).toBe('0.78');
+    expect(img.meta.find((m) => m.label === 'Raw signal range')?.value).toBe(`${raw[0]} – ${raw[raw.length - 1]} (uint16)`);
+  });
+  it('reads the settings and the spot positions the camera recorded', () => {
+    const img = thermal(buildInfirayFile({ width: w, height: h, raw, celsius, refTempC: 18, ambientC: 21.5, humidity: 0.6, distanceM: 3 }));
+    expect(img.meta.find((m) => m.label === 'Stored reflected temp.')?.value).toBe('18.0 °C');
+    expect(img.meta.find((m) => m.label === 'Ambient temperature')?.value).toBe('21.5 °C');
+    expect(img.meta.find((m) => m.label === 'Relative humidity')?.value).toBe('60 %');
+    expect(img.meta.find((m) => m.label === 'Distance')?.value).toBe('3 m');
+    expect(img.meta.find((m) => m.label === 'Shutter temperature')?.value).toBe('28.6 °C');
+    // The fixture scene is hottest at the right edge of the first row, coldest at 0,0.
+    expect(img.meta.find((m) => m.label === 'Hot spot')?.value).toBe(`x ${w - 1}, y 0 (${raw[w - 1]})`);
+    expect(img.meta.find((m) => m.label === 'Cold spot')?.value).toBe(`x 0, y 0 (${raw[0]})`);
+  });
+  it('uses the camera temperatures as they are, so ε cannot be re-applied', () => {
+    const img = thermal(file);
+    expect(img.estimated).toBe(false);
+    expect(img.radiometry.adjustable).toBe(false);
+    expect(img.radiometry.defaults.emissivity).toBeCloseTo(0.78, 3);
+    expect(img.radiometry.defaults.reflectedK).toBeCloseTo(298.15, 2);
+  });
+  it('marks the serial number as private', () => {
+    const img = thermal(buildInfirayFile({ width: w, height: h, raw, celsius, serial: 'SYNTH42' }));
+    expect(img.meta.find((m) => m.label === 'Serial number')).toMatchObject({ value: 'SYNTH42', private: true });
+  });
+  it('reads the full 384 × 288 frame of a T3 module', () => {
+    const big = new Float32Array(384 * 288).map((_, i) => 60 + (i % 512) / 64);
+    const img = thermal(buildInfirayFile({ width: 384, height: 288, raw: new Uint16Array(384 * 288).fill(1972), celsius: big }));
+    expect([img.width, img.height]).toEqual([384, 288]);
+    expect(imageKelvin(img)[288 * 192 + 192]).toBeCloseTo(big[288 * 192 + 192] + 273.15, 4);
+  });
+  it('refuses a blob whose header and matrix disagree, and a PNG without a blob', () => {
+    expect(infirayPlugin.detect(encodeGrey16Png(raw, w, h))).toBe(false);
+    expect(parseThermalFile(encodeGrey16Png(raw, w, h), 'plain.png').kind).toBe('no-data');
+    // The header sits right before its timestamp, wherever the PNG ends.
+    const stamp = '20260203040506';
+    let at = -1;
+    for (let i = 0; at < 0 && i < file.length - stamp.length; i++) {
+      let ok = true;
+      for (let j = 0; ok && j < stamp.length; j++) ok = file[i + j] === stamp.charCodeAt(j);
+      if (ok) at = i;
+    }
+    expect(at).toBeGreaterThan(0);
+    const broken = file.slice();
+    new DataView(broken.buffer).setFloat32(at - 13 + 1, 4000, true); // max temperature
+    expect(parseThermalFile(broken, 'broken.png').kind).not.toBe('thermal');
+  });
+});
+
 describe('untrusted input', () => {
   const files = [
     buildFlukeFile({ width: 12, height: 16, raw: new Uint16Array(192).fill(19000) }),
     buildFlirFile({ width: 20, height: 15, raw: new Uint16Array(300).fill(15000) }),
+    buildInfirayFile({ width: 8, height: 8, raw: new Uint16Array(64).fill(5000), celsius: new Float32Array(64).fill(20) }),
   ];
   it('never throws on truncated or corrupted files', () => {
     let seed = 99;
@@ -286,5 +354,41 @@ describe.skipIf(flir.length === 0)('FLIR ONE Pro samples', () => {
     const r = range(k);
     expect([r.maxIndex % 640, Math.floor(r.maxIndex / 640)]).toEqual([458, 234]);
     expect(Math.abs(C(r.max) - 58.3)).toBeLessThan(0.3);
+  });
+});
+
+// ── infiRay T3 samples (private, not in the repository) ──────────────────────────────────────
+
+const infiray = sampleNames('T3-');
+
+describe.skipIf(infiray.length === 0)('infiRay T3 samples', () => {
+  it('loads every sample as a 384 × 288 frame within the camera\'s own min / max', () => {
+    expect(infiray.length).toBeGreaterThanOrEqual(2);
+    for (const name of infiray) {
+      const img = thermal(sample(name)!, name);
+      expect([img.width, img.height], name).toEqual([384, 288]);
+      expect(img.warnings, name).toEqual([]);
+      expect(img.camera, name).toBe('infiRay T3-317-13');
+      expect(img.radiometry.adjustable, name).toBe(false);
+      const r = range(imageKelvin(img));
+      expect(C(r.min), name).toBeGreaterThan(-20);
+      expect(C(r.max), name).toBeLessThan(150);
+      const hdr = img.meta.find((m) => m.label === 'Camera min / max')!.value;
+      const [lo, hi] = hdr.match(/-?\d+\.\d/g)!.map(Number);
+      expect(Math.abs(C(r.min) - lo), name).toBeLessThan(1);
+      expect(Math.abs(C(r.max) - hi), name).toBeLessThan(1);
+    }
+  });
+  it('reproduces the app readings of T3-20261202164256.jpg', () => {
+    const img = thermal(sample('T3-20261202164256.jpg')!);
+    const r = range(imageKelvin(img));
+    expect(C(r.min)).toBeCloseTo(17.61, 1);
+    expect(C(r.max)).toBeCloseTo(39.28, 1); // the app's centre spot reads 39.4 °C
+    expect(img.meta.find((m) => m.label === 'Camera centre spot')?.value).toBe('37.1 °C');
+    expect(img.meta.find((m) => m.label === 'Stored emissivity')?.value).toBe('0.98');
+    expect(img.meta.find((m) => m.label === 'Raw signal range')?.value).toBe('5316 – 6430 (uint16)');
+    // The camera block's own readings of where the hot and the cold pixel are.
+    expect(img.meta.find((m) => m.label === 'Hot spot')?.value).toBe('x 195, y 156 (6430)');
+    expect(img.meta.find((m) => m.label === 'Cold spot')?.value).toBe('x 42, y 0 (5316)');
   });
 });

@@ -11,6 +11,8 @@ SousVision reads the per-pixel temperature data that the camera embeds in the fi
 | Camera | App / format | Thermal data | Status |
 | --- | --- | --- | --- |
 | Fluke TC01A | iSee (Android) JPEG | 192 × 256 values, 1/16 K steps | Verified against the values the app shows |
+| infiRay T3 | Xtherm (Android, from the module maker), PNG with an appended blob | 384 × 288 temperatures in °C | Verified against the values the app shows; emissivity cannot be re-applied |
+| Other infiRay modules with the Xtherm app | same format | varies | Untested; other sensor sizes are recognised from a fixed list, and a layout that does not fit is reported rather than guessed |
 | FLIR ONE Pro (gen 3) | FLIR radiometric JPEG | 160 × 120 sensor, stored upscaled as 640 × 480 | Verified against the values FLIR shows |
 | Other FLIR cameras writing radiometric JPEG | same format | varies | Untested; the app says so when it opens one |
 | Anything else | any picture | none | Temperatures can be *estimated* from colours, clearly labelled |
@@ -55,18 +57,18 @@ Always use the original file from the camera app. Messengers, photo apps and scr
 
 ## Limitations
 
-- **Resolution is the sensor's.** Fluke TC01A: 256 × 192. FLIR ONE Pro: 160 × 120, which the camera upscales to 640 × 480. The tool cannot add detail.
+- **Resolution is the sensor's.** Fluke TC01A: 256 × 192. infiRay T3: 384 × 288. FLIR ONE Pro: 160 × 120, which the camera upscales to 640 × 480. The tool cannot add detail.
 - **Narrowing the range only redistributes colour** over the data that was captured. Fluke files step in 0.0625 K, so narrow ranges show banding. The scale bar warns when fewer than about 100 levels are left.
 - **Recolouring does not improve the camera's absolute accuracy**, and saturated pixels cannot be recovered. Readings outside the range a FLIR camera says it is calibrated for are flagged.
 - **Emissivity matters.** Readings on shiny or low-emissivity surfaces depend strongly on emissivity and reflected temperature. The material presets are typical values, not exact ones.
-- **Both formats are reverse-engineered** and may break with app or firmware updates. Other camera models are untested.
+- **All formats are reverse-engineered** and may break with app or firmware updates. Other camera models are untested.
 - **Re-encoded files lose the embedded data.** Temperatures estimated from colours are rough guesses, thrown off by JPEG compression, overlays and logos.
-- **Not affiliated** with Fluke or FLIR, and not a calibrated measuring instrument. Product names are used only to describe compatibility.
+- **Not affiliated** with Fluke, FLIR or infiRay, and not a calibrated measuring instrument. Product names are used only to describe compatibility.
 
 ## Privacy
 
 - No backend, no analytics, no external requests. A content security policy restricts the page to its own origin.
-- Camera files can contain personal data. Fluke iSee files hold the camera serial number, a place name and, when the phone had a fix, a **GPS position** (in the binary footer). FLIR files hold the camera serial number and may hold GPS in EXIF.
+- Camera files can contain personal data. Fluke iSee files hold the camera serial number, a place name and, when the phone had a fix, a **GPS position** (in the binary footer). FLIR files hold the camera serial number and may hold GPS in EXIF. infiRay files hold the module serial number.
 - The app lists these under **File info** marked as *private* and hides the values until you ask for them.
 - **Strip private metadata** is on by default. Exports are drawn fresh, so nothing from the original file leaks into them; with the option on, private fields are also kept out of PNG text fields, CSV files and the PDF report.
 - Measurements and settings are stored in this browser's local storage, keyed by a hash of the file. Nothing else is stored.
@@ -79,7 +81,7 @@ These are the decisions built into the tool, so you know what a number means.
 - **Fit range to selection** sets the scale to exactly the minimum and maximum of the measurement.
 - **Smooth** display interpolates the coloured picture between sensor pixels; it does not change any reading. **True pixels** shows the data as stored.
 - **Histogram equalisation** uses a clipped (plateau) histogram so that large uniform areas do not take the whole palette. The scale bar becomes non-linear in this mode.
-- **Emissivity** can be changed after capture because the files store the signal before correction (see the format notes). Estimated images cannot be re-corrected.
+- **Emissivity** can be changed after capture because the Fluke and FLIR files store the signal before correction (see the format notes). infiRay files store the temperatures the camera computed, so there its emissivity is only reported; estimated images cannot be re-corrected either.
 - **Rotate, flip and crop** move measurements with the picture. A crop that cuts through an area measures only what is left of it.
 - **Difference images** use A's pixel grid; B is stretched (nearest pixel) when the sizes differ.
 - **Trend** measures the same position in every open image of the same size, ordered by capture time.
@@ -89,7 +91,7 @@ These are the decisions built into the tool, so you know what a number means.
 
 ## File format notes
 
-Both formats were reverse-engineered from sample files. The FLIR parser was written with the public [ExifTool FLIR tag documentation](https://exiftool.org/TagNames/FLIR.html) as a reference; no code was copied.
+All formats were reverse-engineered from sample files. The FLIR parser was written with the public [ExifTool FLIR tag documentation](https://exiftool.org/TagNames/FLIR.html) as a reference; no code was copied. For infiRay the offsets below come from the files themselves; the meaning of the calibration floats and the camera's own conversion were checked against [IR-Py-Thermal](https://github.com/diminDDL/IR-Py-Thermal) (GPL-3.0), which documents the same camera family on its UVC stream, and against [OpenRMH-IRCAM](https://github.com/Cyclotronic/OpenRMH-IRCAM) (MIT), which describes the same conversion independently but does not read these app files. Neither contributed code to SousVision; the infiRay parser reads no more than the offsets listed here.
 
 ### Fluke TC01A (iSee app)
 
@@ -107,6 +109,29 @@ An ordinary JPEG (1080 × 1440, scale bar and logo baked in) followed by a trail
 - Footer: 8 zero bytes, u32 JPEG length, u16 `1`, u16 JPEG width, u16 JPEG height, 14-character timestamp, f32 emissivity, f32 reflected temperature in °C, space-padded strings for make (offset 50) and model (offset 82), then two float64 values at offsets 146 and 154 holding longitude and latitude.
 - The footer stores the JPEG's size, not the sensor's. The sensor size is derived from the number of values and the JPEG's aspect ratio.
 - Other JSON keys include `minMaxTempDataString`, `highTemp`, `lowTemp` (empty in some files), `paletteSaveInfo`, `distance`, `grayArrayGson` (8-bit preview), `sn` and `province` (private).
+
+### infiRay T3 (Xtherm app)
+
+The app saves a **PNG with a `.jpg` extension** — the extension is a lie, the bytes are a PNG — and appends a fixed 1 535 212-byte blob after the `IEND` chunk. The blob start is found by walking the PNG chunk table, not by searching for the `IEND` bytes, which occur inside the blob too; a JPEG would be walked by segments.
+
+| Offset | Content |
+| --- | --- |
+| 0 | uint16 LE raw frame, 384 × 288 sensor counts (221 184 bytes) |
+| +221 184 | frame statistics: hot and cold count with the pixel each was found at, average, centre count |
+| +223 488 | camera block: `cal_00`, shutter and detector temperature codes, `cal_01…cal_05` at +6, then the settings in force — correction +26, reflected temperature +30, ambient +34, humidity +38, **emissivity +42**, distance +46 — and the strings firmware +48, serial +64, module +80 |
+| +224 266 | u8 flag, f32 max, f32 min, f32 centre, `char[14]` timestamp. The three values are the camera's readings rounded to 0.1 °C and can differ from the matrix by up to ~0.6 K. |
+| +224 293 | **float32 LE temperature matrix in °C**, 384 × 288, row-major, landscape |
+| … | zero padding (11 non-zero bytes in 868 374) |
+| end − 177 | footer: magic `InfIRaY`, module name `char[32]`, serial `char[32]`, 3 per-file bytes, 17-byte app signature |
+
+- The parser locates the header through its 14-digit timestamp and checks the matrix against the header's min/max, so a shifted layout in a future app version is reported instead of read as nonsense.
+- The blob stores no width or height. The sensor size is the one from a fixed list (384 × 288, 256 × 192, 512 × 384, 640 × 512, 320 × 240, 160 × 120, 128 × 96) whose pixel count matches the matrix and whose values fit the header's min/max. The frame is landscape; the app shows it rotated.
+- The camera's own conversion can be rebuilt from the file: `cal_00`, the shutter and detector codes, `cal_01…cal_05` and the settings above are all it takes, and doing so reproduces the stored matrix to a few thousandths of a kelvin on our samples. SousVision deliberately does not do this.
+- **The camera's own °C matrix is the signal**, so emissivity and reflected temperature are reported as stored but cannot be re-applied. Re-deriving temperatures would only duplicate what the file already holds, and in one of three reference files the raw frame and the matrix are demonstrably not the same instant, so the raw path is not always the same picture.
+- **Where the app comes from**: Xtherm is distributed by the module maker, not through Google Play — the vendor site is [xinfiray.online](http://xinfiray.online/), with a direct APK download ([XthermNew_release_v6.9.250714.apk](http://coss.xinfiray.cn/apk/XthermNew_release_v6.9.250714.apk)). Camera modules are sold under many brand names; the app that ships with them writes the format above.
+- The PNG is the palette-rendered thermal picture, not a visible-light photo, so there is no photo blend for these files.
+- Not decoded: the palette and the annotation data, the header's flag byte, three statistics fields, and the per-file bytes in the footer. The 20-byte footer tail is **not** a checksum — SHA-1, MD5, CRC32, Adler32 and byte sums over every plausible range were checked against it.
+- Other infiRay-family formats keep the same data somewhere else: JPEG `APP` markers ([Thermal-Master-P2-Extractor](https://github.com/greg-randall/Thermal-Master-P2-Extractor)) or the `.irg` container ([thermview](https://github.com/v0l/thermview)). Both are documented for their own containers, not for this one, and no public reader for this variant was found.
 
 ### FLIR radiometric JPEG
 
@@ -161,7 +186,7 @@ Input files are treated as untrusted: all reads are bounds-checked, sizes are li
 
 Real camera files contain personal data and are **not** in this repository, apart from the demo image, whose private fields were blanked. `samples/` is git-ignored.
 
-- Without samples, the tests build synthetic Fluke and FLIR files that follow the documented layouts and run the real parsers on them, and check the demo image against the camera's own readings. This is what CI does.
+- Without samples, the tests build synthetic Fluke, FLIR and infiRay files that follow the documented layouts and run the real parsers on them, and check the demo image against the camera's own readings. This is what CI does.
 - With your own files in `samples/`, extra tests check them. The golden values in [tests/parsers.test.ts](tests/parsers.test.ts) refer to the author's files and are skipped when those are absent.
 
 Browser checks drive the built app through every feature with Playwright:
@@ -188,4 +213,4 @@ SousVision is free software under the [GNU Affero General Public License v3.0 or
 
 Code that ships in the app: Svelte, fflate and workbox-window, all MIT. Colour maps: Inferno and Magma (CC0), Cividis (Nuñez et al., as distributed with matplotlib), Turbo (Apache-2.0); Iron and Rainbow are generic gradients defined in this project. Build tools are MIT, ISC, BSD or Apache-2.0, with one exception: `lightningcss` (MPL-2.0), which Vite uses for CSS minification at build time and which is not part of the app.
 
-Fluke and FLIR are trademarks of their owners. This project is not affiliated with or endorsed by either company and uses no vendor logos or code.
+Fluke, FLIR and infiRay are trademarks of their owners. This project is not affiliated with or endorsed by any of them and uses no vendor logos or code.

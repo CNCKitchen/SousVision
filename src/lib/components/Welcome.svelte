@@ -14,7 +14,7 @@
     </div>
     <div class="tile" class:over={app.dragOver}>
       <span class="role">Thermal image</span>
-      <span class="what">Fluke TC01A · FLIR ONE Pro · any picture (estimated)</span>
+      <span class="what">Fluke TC01A · infiRay T3 · FLIR ONE Pro · any picture (estimated)</span>
       <Icon name="open" size={30} />
       <h1>Drop thermal images here</h1>
       <p class="drophint">or paste them, or</p>
@@ -29,7 +29,7 @@
       <li><strong>Send the original file.</strong> Messengers and photo apps re-encode pictures and strip the thermal data.</li>
     </ul>
     <p class="fine">
-      Open-source (AGPL-3.0). Not affiliated with Fluke or FLIR. File formats are reverse-engineered and may change.
+      Open-source (AGPL-3.0). Not affiliated with Fluke, FLIR or infiRay. File formats are reverse-engineered and may change.
       <button class="link" onclick={() => (app.modal = 'about')}>Limitations</button>
     </p>
   </div>

@@ -38,6 +38,7 @@
   <h3>Supported cameras</h3>
   <ul>
     <li><strong>Fluke TC01A</strong> with the iSee Android app (192 × 256 values, 1/16 K steps)</li>
+    <li><strong>infiRay T3</strong> with the Xtherm Android app: 384 × 288 temperatures in °C, stored as a PNG with an appended data blob. Emissivity is shown as stored, it cannot be re-applied. Other infiRay modules that write the same files may work but are untested. The app is distributed by the module maker rather than through an app store: <a href="http://xinfiray.online/" target="_blank" rel="noopener noreferrer">xinfiray.online</a> (<a href="http://coss.xinfiray.cn/apk/XthermNew_release_v6.9.250714.apk" target="_blank" rel="noopener noreferrer">direct APK link, v6.9.250714</a>).</li>
     <li><strong>FLIR ONE Pro</strong> radiometric JPEG (160 × 120 sensor, stored upscaled as 640 × 480). Other FLIR cameras that write the same format may work but are untested.</li>
     <li>Any other picture: temperatures can be <em>estimated</em> from its colours if you know the palette and the scale limits.</li>
   </ul>
@@ -64,7 +65,7 @@
   <p class="muted fine">
     Version {version} · Free software under the GNU AGPL-3.0-or-later licence, without warranty.
     {#if repo}<a href={repo} target="_blank" rel="noopener noreferrer">Source code</a>{/if}
-    · Not affiliated with or endorsed by Fluke or FLIR; product names are used only to describe compatibility.
+    · Not affiliated with or endorsed by Fluke, FLIR or infiRay; product names are used only to describe compatibility.
   </p>
 </Modal>
 
